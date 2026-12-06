@@ -1,0 +1,310 @@
+package com.matheyboard.keyboard
+
+/**
+ * Layout data for English, Persian, symbol and numeric layers.
+ * Weights are relative; each row is normalised independently so the home-row
+ * indentation of a Gboard-style keyboard works on every screen width.
+ */
+object KeyboardLayouts {
+
+    private const val ZWNJ = "\u200C"
+
+    private val enAccents = mapOf(
+        "a" to listOf("á", "à", "â", "ä", "ã", "å", "ā"),
+        "c" to listOf("ç", "ć", "č"),
+        "d" to listOf("ð", "ď"),
+        "e" to listOf("é", "è", "ê", "ë", "ē", "ė"),
+        "g" to listOf("ğ", "ġ", "ģ"),
+        "i" to listOf("í", "ì", "î", "ï", "ī", "į"),
+        "l" to listOf("ł", "ľ", "ĺ"),
+        "n" to listOf("ñ", "ń", "ň"),
+        "o" to listOf("ó", "ò", "ô", "ö", "ø", "õ"),
+        "r" to listOf("ř", "ŕ"),
+        "s" to listOf("ß", "ś", "š", "ş"),
+        "t" to listOf("þ", "ť", "ţ"),
+        "u" to listOf("ú", "ù", "û", "ü", "ū", "ů"),
+        "y" to listOf("ý", "ÿ"),
+        "z" to listOf("ž", "ź", "ż"),
+    )
+
+    private val faAlternates = mapOf(
+        "ا" to listOf("آ", "أ", "إ", "ٱ"),
+        "ی" to listOf("ي", "ئ", "ى"),
+        "ک" to listOf("ك", "ڪ"),
+        "ه" to listOf("ۀ", "ة", "ھ"),
+        "و" to listOf("ؤ", "ۋ"),
+        "ن" to listOf("ں"),
+        "ر" to listOf("ڕ"),
+        "ز" to listOf("ژ", "ږ"),
+        "س" to listOf("ښ"),
+        "ق" to listOf("ڨ"),
+    )
+
+    private val digitAlternates = mapOf(
+        "1" to listOf("¹", "½", "⅓", "¼", "①"),
+        "2" to listOf("²", "⅔", "⅖", "②"),
+        "3" to listOf("³", "¾", "⅗", "③"),
+        "4" to listOf("⁴", "⅘", "④"),
+        "5" to listOf("⁵", "⅕", "⑤"),
+        "6" to listOf("⁶", "⅙", "⑥"),
+        "7" to listOf("⁷", "⅐", "⑦"),
+        "8" to listOf("⁸", "⅛", "⑧"),
+        "9" to listOf("⁹", "⅑", "⑨"),
+        "0" to listOf("⁰", "∅", "⓪"),
+    )
+
+    private val symbolAlternates = mapOf(
+        "-" to listOf("–", "—", "−", "·", "±"),
+        "'" to listOf("‘", "’", "“", "”", "`"),
+        "\"" to listOf("„", "“", "”", "«", "»"),
+        "." to listOf("…", "·", "•"),
+        "," to listOf(";", "·", "،"),
+        "?" to listOf("¿"),
+        "!" to listOf("¡"),
+        "/" to listOf("\\", "|", "⁄"),
+        "=" to listOf("≠", "≈", "≡", "≅"),
+        "+" to listOf("±", "⊕", "∑"),
+        "*" to listOf("×", "·", "•", "∗"),
+        ":" to listOf("؛", "∶"),
+        ";" to listOf("؛", ":", "⁏"),
+        "@" to listOf("＠", "✉"),
+        "#" to listOf("№", "♯"),
+        "$" to listOf("€", "£", "¥", "₿", "¢"),
+        "%" to listOf("‰", "‱", "٪"),
+        "&" to listOf("§", "¶"),
+        "(" to listOf("[", "{", "⟨", "（"),
+        ")" to listOf("]", "}", "⟩", "）"),
+        "_" to listOf("‾", "—", "﹍"),
+        "^" to listOf("ˆ", "⌃", "↑"),
+        "~" to listOf("˜", "≈", "∼"),
+        "|" to listOf("¦", "｜", "‖"),
+        "\\" to listOf("/", "|", "∖"),
+        "<" to listOf("≤", "≪", "⟨"),
+        ">" to listOf("≥", "≫", "⟩"),
+        "`" to listOf("´", "‘", "‛"),
+    )
+
+    fun build(language: String, layer: KeyboardLayer, numberRow: Boolean): KeyboardLayout =
+        when (layer) {
+            KeyboardLayer.LETTERS ->
+                if (language == "fa") persianLetters(numberRow) else englishLetters(numberRow)
+            KeyboardLayer.SYMBOLS -> symbols(language)
+            KeyboardLayer.MORE_SYMBOLS -> moreSymbols(language)
+            KeyboardLayer.NUMERIC -> numeric()
+        }
+
+    private fun text(label: String, weight: Float = 1f, alternates: List<String> = emptyList()): KeySpec =
+        KeySpec(
+            action = KeyAction.TEXT,
+            label = label,
+            weight = weight,
+            alternates = alternates,
+        )
+
+    private fun special(
+        action: KeyAction,
+        label: String = "",
+        weight: Float = 1f,
+        icon: SpecialIcon = SpecialIcon.NONE,
+    ): KeySpec = KeySpec(
+        action = action,
+        label = label,
+        weight = weight,
+        icon = icon,
+        isSpecial = true,
+    )
+
+    private fun shiftKey(weight: Float = 1.5f) =
+        special(KeyAction.SHIFT, weight = weight, icon = SpecialIcon.SHIFT)
+
+    private fun backspaceKey(weight: Float = 1.5f) =
+        special(KeyAction.BACKSPACE, weight = weight, icon = SpecialIcon.BACKSPACE)
+
+    private fun enterKey(weight: Float = 1.4f) =
+        special(KeyAction.ENTER, weight = weight, icon = SpecialIcon.ENTER)
+
+    private fun englishLetters(numberRow: Boolean): KeyboardLayout {
+        val rows = mutableListOf<RowSpec>()
+        if (numberRow) {
+            rows += RowSpec(
+                (1..9).map { digitKey(it.toString()) } + digitKey("0"),
+            )
+        }
+        rows += RowSpec("qwertyuiop".map(::englishLetter))
+        rows += RowSpec(
+            "asdfghjkl".map(::englishLetter),
+            leftInset = 0.5f,
+            rightInset = 0.5f,
+        )
+        rows += RowSpec(
+            buildList {
+                add(shiftKey())
+                "zxcvbnm".forEach { add(englishLetter(it.toString())) }
+                add(backspaceKey())
+            },
+        )
+        rows += RowSpec(
+            buildList {
+                add(special(KeyAction.TO_SYMBOLS, "?123", 1.4f))
+                add(text(","))
+                add(special(KeyAction.GLOBE, weight = 1f, icon = SpecialIcon.GLOBE))
+                add(special(KeyAction.SPACE, weight = 4f))
+                add(text("."))
+                add(enterKey())
+            },
+        )
+        return KeyboardLayout(rows)
+    }
+
+    private fun persianLetters(numberRow: Boolean): KeyboardLayout {
+        val rows = mutableListOf<RowSpec>()
+        if (numberRow) {
+            rows += RowSpec("۱۲۳۴۵۶۷۸۹۰".map(::persianDigitKey))
+        }
+        rows += RowSpec("ضصثقفغعهخحجچ".map(::persianLetter))
+        rows += RowSpec("شسیبلاتنمکگ".map(::persianLetter))
+        rows += RowSpec(
+            buildList {
+                add(shiftKey(1.35f))
+                "ظطزرذدپو".forEach { add(persianLetter(it.toString())) }
+                add(backspaceKey(1.35f))
+            },
+        )
+        rows += RowSpec(
+            buildList {
+                add(special(KeyAction.TO_SYMBOLS, "?123", 1.4f))
+                add(text("،", alternates = listOf(ZWNJ, "؛", "٬")))
+                add(special(KeyAction.GLOBE, weight = 1f, icon = SpecialIcon.GLOBE))
+                add(special(KeyAction.SPACE, weight = 4f))
+                add(text("."))
+                add(enterKey())
+            },
+        )
+        return KeyboardLayout(rows)
+    }
+
+    private fun symbols(language: String): KeyboardLayout {
+        val persian = language == "fa"
+        val digits = if (persian) {
+            "۱۲۳۴۵۶۷۸۹۰".map(::persianDigitKey)
+        } else {
+            (1..9).map { digitKey(it.toString()) } + digitKey("0")
+        }
+        val punctuation = if (persian) {
+            listOf("؟", "،", "؛", "«", "»", "٪", "ـ", "_", "&", "/")
+        } else {
+            listOf("@", "#", "$", "_", "&", "-", "+", "(", ")", "/")
+        }
+        val rowTwo = punctuation.map { punctuationKey(it) }
+
+        val rowThree = if (persian) {
+            buildList {
+                listOf("*", "\"", "'", ":", "!", "=", "(", ")")
+                    .forEach { add(punctuationKey(it)) }
+                add(backspaceKey())
+            }
+        } else {
+            buildList {
+                listOf("*", "\"", "'", ":", ";", "!", "?", "=")
+                    .forEach { add(punctuationKey(it)) }
+                add(backspaceKey())
+            }
+        }
+
+        return KeyboardLayout(
+            listOf(
+                RowSpec(digits),
+                RowSpec(rowTwo),
+                RowSpec(rowThree),
+                RowSpec(
+                    buildList {
+                        add(special(KeyAction.TO_LETTERS, "ABC", 1.4f))
+                        add(special(KeyAction.TO_MORE_SYMBOLS, "=\\<", 1.15f))
+                        add(text(if (persian) "،" else ",", alternates = punctuationAlternates(",")))
+                        add(special(KeyAction.GLOBE, weight = 0.95f, icon = SpecialIcon.GLOBE))
+                        add(special(KeyAction.SPACE, weight = 3.35f))
+                        add(text("."))
+                        add(enterKey())
+                    },
+                ),
+            ),
+        )
+    }
+
+    private fun moreSymbols(language: String): KeyboardLayout {
+        val persian = language == "fa"
+        val rowOne = listOf("~", "`", "|", "•", "√", "π", "÷", "×", "¶", "∆")
+        val rowTwo = listOf("£", "¢", "€", "¥", "^", "°", "=", "{", "}", "\\")
+        val rowThree = buildList {
+            listOf("%", "©", "®", "™", "✓", "[", "]", "<", ">")
+                .forEach { add(punctuationKey(it)) }
+            add(backspaceKey())
+        }
+
+        return KeyboardLayout(
+            listOf(
+                RowSpec(rowOne.map(::punctuationKey)),
+                RowSpec(rowTwo.map(::punctuationKey)),
+                RowSpec(rowThree),
+                RowSpec(
+                    buildList {
+                        add(special(KeyAction.TO_LETTERS, "ABC", 1.4f))
+                        add(special(KeyAction.TO_SYMBOLS, "?123", 1.15f))
+                        add(text(if (persian) "،" else ",", alternates = punctuationAlternates(",")))
+                        add(special(KeyAction.GLOBE, weight = 0.95f, icon = SpecialIcon.GLOBE))
+                        add(special(KeyAction.SPACE, weight = 3.35f))
+                        add(text("."))
+                        add(enterKey())
+                    },
+                ),
+            ),
+        )
+    }
+
+    private fun numeric(): KeyboardLayout = KeyboardLayout(
+        listOf(
+            RowSpec(listOf("1", "2", "3", "4", "5").map { text(it, alternates = digitAlternates[it].orEmpty()) }),
+            RowSpec(listOf("6", "7", "8", "9", "0").map { text(it, alternates = digitAlternates[it].orEmpty()) }),
+            RowSpec(
+                buildList {
+                    add(text("."))
+                    add(text(","))
+                    add(text("-", alternates = listOf("–", "—", "−")))
+                    add(text("+", alternates = listOf("±", "×", "÷")))
+                    add(backspaceKey())
+                },
+            ),
+            RowSpec(
+                listOf(
+                    special(KeyAction.TO_LETTERS, "ABC", 1.4f),
+                    special(KeyAction.GLOBE, weight = 1f, icon = SpecialIcon.GLOBE),
+                    special(KeyAction.SPACE, weight = 4f),
+                    enterKey(1.5f),
+                ),
+            ),
+        ),
+    )
+
+    private fun englishLetter(letter: String): KeySpec =
+        text(letter, alternates = enAccents[letter].orEmpty())
+
+    private fun persianLetter(letter: String): KeySpec =
+        text(letter, alternates = faAlternates[letter].orEmpty())
+
+    private fun digitKey(digit: String): KeySpec =
+        text(digit, alternates = digitAlternates[digit].orEmpty())
+
+    private fun persianDigitKey(digit: String): KeySpec {
+        val ascii = "۰۱۲۳۴۵۶۷۸۹".indexOf(digit).let { if (it < 0) "" else it.toString() }
+        val arabic = listOf("٠", "١", "٢", "٣", "٤", "٥", "٦", "٧", "٨", "٩")
+        val index = "۰۱۲۳۴۵۶۷۸۹".indexOf(digit)
+        val extra = if (index >= 0) listOf(ascii, arabic[index]) else emptyList()
+        return text(digit, alternates = extra + digitAlternates[ascii].orEmpty())
+    }
+
+    private fun punctuationKey(value: String): KeySpec =
+        text(value, alternates = symbolAlternates[value].orEmpty())
+
+    private fun punctuationAlternates(key: String): List<String> =
+        if (key == ",") listOf("،", "؛", "٬", "·") else symbolAlternates[key].orEmpty()
+}
