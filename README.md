@@ -52,9 +52,21 @@ Requirements:
 
 ```bash
 ./gradlew assembleDebug
+./gradlew testDebugUnitTest
 ```
 
-The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
+
+For a signed release build, create a gitignored `keystore.properties` in the repository root:
+
+```properties
+storeFile=C:/path/to/matheyboard-release.jks
+storePassword=…
+keyAlias=matheyboard
+keyPassword=…
+```
+
+Then run `./gradlew assembleRelease`. Without that file the release variant remains unsigned, which is suitable for CI checks but not for installing.
 
 A GitHub Actions workflow is included and uploads the APK as a build artifact. It runs on pushes to `main` and can be started manually from the **Actions** tab.
 
