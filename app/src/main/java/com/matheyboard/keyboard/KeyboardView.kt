@@ -3,6 +3,7 @@ package com.matheyboard.keyboard
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PointF
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.os.Handler
@@ -68,6 +69,8 @@ class KeyboardView(
     private var spaceMoved = false
     private var spaceAccumulator = 0f
     private var lastMoveX = 0f
+    private var pendingImePicker = false
+    private val secondaryKeys = LinkedHashMap<Int, PositionedKey>()
 
     private var backspaceRepeating = false
 
@@ -438,7 +441,9 @@ class KeyboardView(
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> return onDown(event)
             MotionEvent.ACTION_MOVE -> return onMove(event)
-            MotionEvent.ACTION_UP -> return onUp()
+            MotionEvent.ACTION_POINTER_DOWN -> return onSecondaryDown(event)
+            MotionEvent.ACTION_POINTER_UP -> return onPointerUp(event)
+            MotionEvent.ACTION_UP -> return onUp(event)
             MotionEvent.ACTION_CANCEL -> {
                 cancelTouchState()
                 return true
@@ -520,7 +525,27 @@ class KeyboardView(
         )
     }
 
-    private fun onUp(): Boolean {
+    private fun onUp(event: MotionEvent): Boolean {
+        val finalPointerId = if (event.pointerCount > 0) {
+            event.getPointerId(event.actionIndex.coerceIn(0, event.pointerCount - 1))
+        } else {
+            MotionEvent.INVALID_POINTER_ID
+        }
+
+        if (pointerId != MotionEvent.INVALID_POINTER_ID || downKey != null || alternateMode) {
+            finishPrimary()
+        }
+
+        // If the primary finger already left and the last finger was a
+        // secondary (two-thumb typing), commit it now.
+        secondaryKeys.remove(finalPointerId)?.let { performKey(it.spec) }
+        secondaryKeys.clear()
+        overlay?.hide()
+        invalidate()
+        return true
+    }
+
+    private fun finishPrimary() {
         handler.removeCallbacks(longPressRunnable)
         stopBackspaceRepeat()
 
@@ -537,16 +562,46 @@ class KeyboardView(
             val key = downKey
             if (key != null && !longPressFired && !spaceMoved) {
                 performKey(key.spec)
-            } else if (key != null && key.spec.action == KeyAction.SPACE && spaceMoved) {
-                // Cursor movement completes without inserting a space.
             }
             overlay?.hide()
         }
 
+        val openPicker = pendingImePicker
+        pendingImePicker = false
         pressedKey = null
         downKey = null
         pointerId = MotionEvent.INVALID_POINTER_ID
+        longPressFired = false
+        spaceMoved = false
+        spaceAccumulator = 0f
         invalidate()
+        if (openPicker) listener?.onShowImePicker()
+    }
+
+    private fun onSecondaryDown(event: MotionEvent): Boolean {
+        val index = event.actionIndex
+        if (index !in 0 until event.pointerCount) return true
+        val id = event.getPointerId(index)
+        if (id == pointerId) return true
+        if (secondaryKeys.size >= 3) return true
+        val key = findKeyAt(event.getX(index), event.getY(index)) ?: return true
+        if (key.spec.action == KeyAction.TEXT) {
+            secondaryKeys[id] = key
+            listener?.onKeyFeedback()
+        }
+        return true
+    }
+
+    private fun onPointerUp(event: MotionEvent): Boolean {
+        val index = event.actionIndex
+        if (index !in 0 until event.pointerCount) return true
+        val id = event.getPointerId(index)
+        if (id == pointerId) {
+            finishPrimary()
+        } else {
+            secondaryKeys.remove(id)?.let { performKey(it.spec) }
+            invalidate()
+        }
         return true
     }
 
@@ -625,8 +680,8 @@ class KeyboardView(
             }
             KeyAction.GLOBE -> {
                 longPressFired = true
+                pendingImePicker = true
                 overlay?.hide()
-                listener?.onShowImePicker()
             }
             KeyAction.SHIFT -> {
                 longPressFired = true
@@ -687,11 +742,19 @@ class KeyboardView(
         alternateOptions = emptyList()
         longPressFired = false
         spaceMoved = false
+        spaceAccumulator = 0f
+        pendingImePicker = false
+        secondaryKeys.clear()
         pressedKey = null
         downKey = null
         pointerId = MotionEvent.INVALID_POINTER_ID
         overlay?.hide()
         invalidate()
+    }
+
+    internal fun keyCenter(label: String): PointF? {
+        val key = positionedKeys.firstOrNull { it.spec.label == label } ?: return null
+        return PointF(key.rect.centerX(), key.rect.centerY())
     }
 
     private fun stopBackspaceRepeat() {
