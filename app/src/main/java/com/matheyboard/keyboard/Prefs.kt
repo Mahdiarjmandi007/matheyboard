@@ -62,6 +62,15 @@ class Prefs(context: Context) {
 
     fun isPersian(): Boolean = language == "fa"
 
+    /** Only these changes need the live IME view to be rebuilt. */
+    fun isKeyboardAppearanceKey(key: String?): Boolean = key == null ||
+        key == KEY_THEME ||
+        key == KEY_ACCENT ||
+        key == KEY_LANGUAGE ||
+        key == KEY_NUMBER_ROW ||
+        key == KEY_PREVIEW ||
+        key == KEY_HEIGHT
+
     fun mathRecent(): List<String> = readList(KEY_MATH_RECENT)
 
     fun addMathRecent(symbol: String) {
