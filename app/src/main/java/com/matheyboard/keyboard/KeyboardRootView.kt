@@ -159,6 +159,12 @@ class KeyboardRootView(
         keyboardView.hideTransientUi()
     }
 
+    fun onClipboardChanged() {
+        if (activePanel == Panel.CLIPBOARD) {
+            clipboardPanel?.refresh()
+        }
+    }
+
     private fun buildToolbar(): LinearLayout {
         val bar = LinearLayout(service).apply {
             orientation = LinearLayout.HORIZONTAL

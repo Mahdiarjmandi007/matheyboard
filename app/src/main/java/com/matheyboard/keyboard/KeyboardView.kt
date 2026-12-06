@@ -237,6 +237,7 @@ class KeyboardView(
             isEnter -> theme.accent
             isShift -> theme.accent
             shiftActive -> theme.accentSoft
+            spec.action == KeyAction.SPACE -> theme.key
             spec.isSpecial -> theme.specialKey
             else -> theme.key
         }
@@ -251,6 +252,7 @@ class KeyboardView(
                 isEnter -> ColorUtils.blendARGB(theme.accent, 0xFF000000.toInt(), 0.16f)
                 isShift -> ColorUtils.blendARGB(theme.accent, 0xFF000000.toInt(), 0.12f)
                 shiftActive -> ColorUtils.blendARGB(theme.accentSoft, theme.accent, 0.14f)
+                spec.action == KeyAction.SPACE -> theme.pressedKey
                 spec.isSpecial -> theme.pressedSpecialKey
                 else -> theme.pressedKey
             }
@@ -491,6 +493,11 @@ class KeyboardView(
                 spaceAccumulator += dx
                 val step = dpF(13f)
                 while (abs(spaceAccumulator) >= step) {
+                    if (!spaceMoved) {
+                        // Moving the finger means cursor control, not a
+                        // long-press language switch.
+                        handler.removeCallbacks(longPressRunnable)
+                    }
                     val direction = if (spaceAccumulator < 0f) -1 else 1
                     listener?.onMoveCursor(direction)
                     spaceAccumulator -= direction * step

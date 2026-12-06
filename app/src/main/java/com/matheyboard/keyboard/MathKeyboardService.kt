@@ -4,6 +4,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.content.SharedPreferences
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -290,12 +291,22 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
     }
 
     fun switchToNextIme() {
-        val imm = getSystemService(InputMethodManager::class.java) ?: return
         try {
-            val switched = imm.switchToNextInputMethod(false)
-            if (!switched) imm.showInputMethodPicker()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                if (!switchToNextInputMethod(false)) {
+                    getSystemService(InputMethodManager::class.java)?.showInputMethodPicker()
+                }
+            } else {
+                // InputMethodService.switchToNextInputMethod(boolean) was
+                // added in Android 9; older versions get the system picker.
+                getSystemService(InputMethodManager::class.java)?.showInputMethodPicker()
+            }
         } catch (_: Exception) {
-            imm.showInputMethodPicker()
+            try {
+                getSystemService(InputMethodManager::class.java)?.showInputMethodPicker()
+            } catch (_: Exception) {
+                Unit
+            }
         }
     }
 
@@ -444,6 +455,7 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
         if (passwordField) return
         val text = readClipboardText() ?: return
         prefs.addClipboard(text)
+        root?.onClipboardChanged()
     }
 
     private fun readClipboardText(): String? {

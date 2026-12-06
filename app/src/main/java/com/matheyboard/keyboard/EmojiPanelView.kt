@@ -235,7 +235,6 @@ class EmojiPanelView(
                 textSize = 24f
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
-                includeFontPadding = false
                 isClickable = true
                 background = rippleRounded(
                     8.5f,

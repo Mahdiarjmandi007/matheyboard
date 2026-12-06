@@ -130,9 +130,9 @@ object KeyboardLayouts {
                 (1..9).map { digitKey(it.toString()) } + digitKey("0"),
             )
         }
-        rows += RowSpec("qwertyuiop".map(::englishLetter))
+        rows += RowSpec("qwertyuiop".map { englishLetter(it.toString()) })
         rows += RowSpec(
-            "asdfghjkl".map(::englishLetter),
+            "asdfghjkl".map { englishLetter(it.toString()) },
             leftInset = 0.5f,
             rightInset = 0.5f,
         )
@@ -159,10 +159,10 @@ object KeyboardLayouts {
     private fun persianLetters(numberRow: Boolean): KeyboardLayout {
         val rows = mutableListOf<RowSpec>()
         if (numberRow) {
-            rows += RowSpec("۱۲۳۴۵۶۷۸۹۰".map(::persianDigitKey))
+            rows += RowSpec("۱۲۳۴۵۶۷۸۹۰".map { persianDigitKey(it.toString()) })
         }
-        rows += RowSpec("ضصثقفغعهخحجچ".map(::persianLetter))
-        rows += RowSpec("شسیبلاتنمکگ".map(::persianLetter))
+        rows += RowSpec("ضصثقفغعهخحجچ".map { persianLetter(it.toString()) })
+        rows += RowSpec("شسیبلاتنمکگ".map { persianLetter(it.toString()) })
         rows += RowSpec(
             buildList {
                 add(shiftKey(1.35f))
@@ -186,7 +186,7 @@ object KeyboardLayouts {
     private fun symbols(language: String): KeyboardLayout {
         val persian = language == "fa"
         val digits = if (persian) {
-            "۱۲۳۴۵۶۷۸۹۰".map(::persianDigitKey)
+            "۱۲۳۴۵۶۷۸۹۰".map { persianDigitKey(it.toString()) }
         } else {
             (1..9).map { digitKey(it.toString()) } + digitKey("0")
         }
@@ -308,3 +308,4 @@ object KeyboardLayouts {
     private fun punctuationAlternates(key: String): List<String> =
         if (key == ",") listOf("،", "؛", "٬", "·") else symbolAlternates[key].orEmpty()
 }
+
