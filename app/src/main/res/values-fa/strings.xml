@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MatheyBoard</string>
+    <string name="keyboard_name">کیبورد MatheyBoard</string>
+    <string name="subtype_label">English (US) · فارسی</string>
+    <string name="app_tagline">یک کیبورد سبک با حال‌وهوای Gboard و پنل کامل علائم ریاضی</string>
+
+    <string name="get_started">شروع کنیم</string>
+    <string name="step_enable_title">۱. MatheyBoard را فعال کنید</string>
+    <string name="step_enable_desc">MatheyBoard را در تنظیمات کیبورد دستگاه روشن کنید.</string>
+    <string name="step_select_title">۲. کیبورد خود را انتخاب کنید</string>
+    <string name="step_select_desc">MatheyBoard را به‌عنوان کیبورد فعال انتخاب کنید. هر زمان خواستید با دکمه کره زمین بین کیبوردها جابه‌جا شوید.</string>
+    <string name="enable_keyboard">فعال‌سازی</string>
+    <string name="select_keyboard">انتخاب</string>
+    <string name="enabled">فعال است</string>
+    <string name="selected">انتخاب شده</string>
+    <string name="not_enabled">فعال نیست</string>
+    <string name="not_selected">انتخاب نشده</string>
+    <string name="keyboard_ready">همه‌چیز آماده است. روی فیلد آزمایشی زیر بزنید و کیبورد را باز کنید.</string>
+    <string name="enable_first">اول MatheyBoard را فعال کنید، بعد آن را به‌عنوان کیبورد انتخاب کنید.</string>
+
+    <string name="try_it">امتحانش کنید</string>
+    <string name="try_hint">برای تست کیبورد اینجا تایپ کنید…</string>
+    <string name="open_keyboard">باز کردن کیبورد</string>
+    <string name="try_math_tip">نکته: در نوار بالای کیبورد روی Σ بزنید تا پنل ریاضی باز شود. برای حروف دارای اکسنت و نمادهای بیشتر، دکمه‌ها را نگه دارید.</string>
+
+    <string name="features_title">چرا MatheyBoard؟</string>
+    <string name="feature_math">پنل بزرگ علائم ریاضی — هر وقت خواستید Σ را بزنید</string>
+    <string name="feature_langs">انگلیسی و فارسی با جابه‌جایی فوری</string>
+    <string name="feature_gboard">کلیدها، حرکات و پیش‌نمایش به سبک Gboard</string>
+    <string name="feature_private">بدون دسترسی اینترنت؛ هیچ داده‌ای از دستگاه خارج نمی‌شود.</string>
+
+    <string name="settings">تنظیمات</string>
+    <string name="how_to_use">راهنمای استفاده</string>
+    <string name="footer_version">نسخه %1$s · ساخته‌شده برای عاشقان ریاضی</string>
+
+    <string name="setup_help_title">قبل از شروع</string>
+    <string name="setup_help_message">۱. MatheyBoard را از تنظیمات ← سیستم ← زبان و ورودی ← کیبورد روی صفحه فعال کنید.\n\n۲. MatheyBoard را به‌عنوان کیبورد فعلی انتخاب کنید.\n\n۳. هر فیلد متنی را باز کنید و برای درج نمادهای ریاضی روی Σ در نوار بالای کیبورد بزنید.\n\nبا دکمه کره زمین بین کیبوردهای فعال جابه‌جا شوید. برای دیدن همه کیبوردها، کره زمین را نگه دارید.\n\nبرای حروف اکسنت‌دار، حرف را نگه دارید. برای تغییر زبان انگلیسی/فارسی، کلید فاصله را نگه دارید.</string>
+    <string name="ok">متوجه شدم</string>
+
+    <string name="settings_title">تنظیمات</string>
+    <string name="appearance">ظاهر</string>
+    <string name="keyboard_theme">پوسته کیبورد</string>
+    <string name="theme_light">روشن</string>
+    <string name="theme_dark">تیره</string>
+    <string name="theme_system">سیستم</string>
+    <string name="accent_color">رنگ تأکیدی</string>
+    <string name="accent_blue">آبی</string>
+    <string name="accent_violet">بنفش</string>
+    <string name="accent_teal">فیروزه‌ای</string>
+    <string name="accent_orange">نارنجی</string>
+    <string name="accent_rose">رز</string>
+    <string name="accent_graphite">گرافیتی</string>
+
+    <string name="typing">تایپ</string>
+    <string name="sound">صدا هنگام فشردن کلید</string>
+    <string name="sound_desc">هنگام تایپ صدای کلیک پخش شود</string>
+    <string name="haptics">لرزش</string>
+    <string name="haptics_desc">هنگام فشردن کلید لرزش ملایم</string>
+    <string name="key_preview">پیش‌نمایش کلید</string>
+    <string name="key_preview_desc">بالای کلید، بزرگ‌نمایی آن نمایش داده شود</string>
+    <string name="number_row">ردیف اعداد</string>
+    <string name="number_row_desc">یک ردیف عدد بالای حروف نمایش داده شود</string>
+    <string name="auto_capitalize">حروف بزرگ خودکار</string>
+    <string name="auto_capitalize_desc">حرف اول جمله با حرف بزرگ نوشته شود</string>
+    <string name="double_space_period">نقطه با دو فاصله</string>
+    <string name="double_space_period_desc">با دو بار زدن کلید فاصله، نقطه درج شود</string>
+    <string name="keyboard_height">ارتفاع کیبورد</string>
+    <string name="height_compact">جمع‌وجور</string>
+    <string name="height_normal">معمولی</string>
+    <string name="height_tall">بلند</string>
+
+    <string name="keyboard_setup">راه‌اندازی کیبورد</string>
+    <string name="keyboard_setup_desc">MatheyBoard را فعال و به‌عنوان کیبورد فعلی انتخاب کنید.</string>
+    <string name="language_section">زبان</string>
+    <string name="language_desc">MatheyBoard از انگلیسی (US) و فارسی پشتیبانی می‌کند. با دکمه EN / فا یا نگه‌داشتن کلید فاصله زبان را عوض کنید.</string>
+
+    <string name="about">درباره</string>
+    <string name="about_text">یک کیبورد سبک و آفلاین با تمرکز روی ریاضی. بدون حساب، تبلیغ، ردیابی یا دسترسی به اینترنت.</string>
+    <string name="version_label">نسخه</string>
+    <string name="source_code">کد منبع</string>
+    <string name="view_source">مشاهده در گیت‌هاب</string>
+
+    <string name="enabled_keyboard_status">MatheyBoard فعال است</string>
+    <string name="disabled_keyboard_status">MatheyBoard هنوز فعال نشده است</string>
+    <string name="selected_keyboard_status">MatheyBoard کیبورد فعلی شماست</string>
+    <string name="not_selected_keyboard_status">کیبورد دیگری انتخاب شده است</string>
+
+    <string name="math_panel">علائم ریاضی</string>
+    <string name="math_tab_recent">اخیر</string>
+    <string name="math_empty_hint">نمادهایی که استفاده کنید اینجا ظاهر می‌شوند.</string>
+    <string name="math_latex_note">دستورهای LaTeX به‌صورت متن ساده درج می‌شوند.</string>
+    <string name="emoji">ایموجی</string>
+    <string name="emoji_recent">اخیر</string>
+    <string name="emoji_smileys">لبخندها</string>
+    <string name="emoji_gestures">حرکات دست</string>
+    <string name="emoji_hearts">قلب‌ها</string>
+    <string name="emoji_animals">حیوانات</string>
+    <string name="emoji_food">خوراکی</string>
+    <string name="emoji_travel">سفر</string>
+    <string name="emoji_objects">اشیا</string>
+    <string name="emoji_symbols">نمادها</string>
+    <string name="emoji_empty_hint">ایموجی‌هایی که استفاده کنید اینجا ظاهر می‌شوند.</string>
+
+    <string name="clipboard">کلیپ‌بورد</string>
+    <string name="clipboard_empty_title">هنوز چیزی کپی نشده</string>
+    <string name="clipboard_empty_desc">در هر برنامه‌ای متن کپی کنید تا وقتی کیبورد باز است، اینجا نمایش داده شود.</string>
+    <string name="clipboard_paste_current">درج محتوای فعلی کلیپ‌بورد</string>
+    <string name="clipboard_clear">پاک کردن همه</string>
+    <string name="clipboard_removed">از تاریخچه کلیپ‌بورد حذف شد</string>
+    <string name="clipboard_cleared">تاریخچه کلیپ‌بورد پاک شد</string>
+    <string name="clipboard_note">تاریخچه کلیپ‌بورد روی دستگاه شما می‌ماند.</string>
+    <string name="clipboard_paste_failed">خواندن کلیپ‌بورد ممکن نشد</string>
+    <string name="clipboard_delete_hint">برای حذف، روی آیتم نگه دارید</string>
+
+    <string name="switch_to_english">تغییر به انگلیسی</string>
+    <string name="switch_to_persian">تغییر به فارسی</string>
+    <string name="language_english">English (US)</string>
+    <string name="language_persian">فارسی</string>
+    <string name="math_button">علائم ریاضی</string>
+    <string name="emoji_button">ایموجی</string>
+    <string name="clipboard_button">کلیپ‌بورد</string>
+    <string name="theme_button">تغییر پوسته کیبورد</string>
+    <string name="settings_button">تنظیمات کیبورد</string>
+    <string name="hide_keyboard">بستن کیبورد</string>
+    <string name="backspace">حذف</string>
+    <string name="enter">ورود</string>
+    <string name="space">فاصله</string>
+    <string name="switch_keyboard">تغییر کیبورد</string>
+    <string name="show_keyboards">نمایش همه کیبوردها</string>
+    <string name="shift">شیفت</string>
+    <string name="caps_lock">قفل حروف بزرگ</string>
+    <string name="language_button">تغییر زبان</string>
+    <string name="light_theme_on">پوسته روشن</string>
+    <string name="dark_theme_on">پوسته تیره</string>
+    <string name="close">بستن</string>
+    <string name="back">بازگشت</string>
+    <string name="symbols_more">نمادهای بیشتر</string>
+    <string name="symbols_letters">حروف</string>
+    <string name="format_error_no_app">برنامه‌ای برای باز کردن این لینک پیدا نشد</string>
+    <string name="math_recent_clear">پاک کردن اخیرها</string>
+    <string name="copy_symbol_hint">برای درج بزنید. برای کپی نگه دارید.</string>
+    <string name="copied">کپی شد</string>
+</resources>

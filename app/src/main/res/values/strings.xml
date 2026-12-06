@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MatheyBoard</string>
+    <string name="keyboard_name">MatheyBoard Keyboard</string>
+    <string name="subtype_label">English (US) · فارسی</string>
+    <string name="app_tagline">A light, Gboard-style keyboard with a full math panel</string>
+
+    <string name="get_started">Get started</string>
+    <string name="step_enable_title">Enable MatheyBoard</string>
+    <string name="step_enable_desc">Turn on MatheyBoard in your device keyboard settings.</string>
+    <string name="step_select_title">Choose your keyboard</string>
+    <string name="step_select_desc">Pick MatheyBoard as the current keyboard. You can switch anytime with the globe key.</string>
+    <string name="enable_keyboard">Enable</string>
+    <string name="select_keyboard">Choose</string>
+    <string name="enabled">Enabled</string>
+    <string name="selected">Selected</string>
+    <string name="not_enabled">Not enabled</string>
+    <string name="not_selected">Not selected</string>
+    <string name="keyboard_ready">You are ready to go. Tap the test field below and open the keyboard.</string>
+    <string name="enable_first">Enable MatheyBoard first, then choose it as your keyboard.</string>
+
+    <string name="try_it">Try it out</string>
+    <string name="try_hint">Type here to test your keyboard…</string>
+    <string name="open_keyboard">Open keyboard</string>
+    <string name="try_math_tip">Tip: tap Σ in the keyboard toolbar to open the math panel. Long-press keys for accents and extra symbols.</string>
+
+    <string name="features_title">Why MatheyBoard?</string>
+    <string name="feature_math">A huge math symbol panel — tap Σ anytime</string>
+    <string name="feature_langs">English and Persian, switched instantly</string>
+    <string name="feature_gboard">Gboard-style keys, gestures and key previews</string>
+    <string name="feature_private">No internet permission. Nothing leaves your device.</string>
+
+    <string name="settings">Settings</string>
+    <string name="how_to_use">How to use</string>
+    <string name="footer_version">Version %1$s · Made for math lovers</string>
+
+    <string name="setup_help_title">Before you start</string>
+    <string name="setup_help_message">1. Enable MatheyBoard in Settings → System → Languages &amp; input → On-screen keyboard.\n\n2. Choose MatheyBoard as your current keyboard.\n\n3. Open any text field and tap Σ in the keyboard toolbar for math symbols.\n\nSwitch between your active keyboards with the globe key. Long-press the globe to see all keyboards.\n\nLong-press letters for accents. Long-press space to switch between English and فارسی.</string>
+    <string name="ok">Got it</string>
+
+    <string name="settings_title">Settings</string>
+    <string name="appearance">Appearance</string>
+    <string name="keyboard_theme">Keyboard theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System</string>
+    <string name="accent_color">Accent color</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_violet">Violet</string>
+    <string name="accent_teal">Teal</string>
+    <string name="accent_orange">Orange</string>
+    <string name="accent_rose">Rose</string>
+    <string name="accent_graphite">Graphite</string>
+
+    <string name="typing">Typing</string>
+    <string name="sound">Sound on keypress</string>
+    <string name="sound_desc">Play a click when you type</string>
+    <string name="haptics">Vibration</string>
+    <string name="haptics_desc">Vibrate gently on keypress</string>
+    <string name="key_preview">Key preview</string>
+    <string name="key_preview_desc">Show a pop-up above the key you press</string>
+    <string name="number_row">Number row</string>
+    <string name="number_row_desc">Show a row of digits above the letters</string>
+    <string name="auto_capitalize">Auto-capitalize</string>
+    <string name="auto_capitalize_desc">Capitalize the first letter after a sentence</string>
+    <string name="double_space_period">Double-space period</string>
+    <string name="double_space_period_desc">Insert a period when you double-tap space</string>
+    <string name="keyboard_height">Keyboard height</string>
+    <string name="height_compact">Compact</string>
+    <string name="height_normal">Normal</string>
+    <string name="height_tall">Tall</string>
+
+    <string name="keyboard_setup">Keyboard setup</string>
+    <string name="keyboard_setup_desc">Enable MatheyBoard and select it as your current keyboard.</string>
+    <string name="language_section">Language</string>
+    <string name="language_desc">MatheyBoard supports English (US) and فارسی. Switch with the EN / فا button or by long-pressing space.</string>
+
+    <string name="about">About</string>
+    <string name="about_text">A lightweight, offline keyboard focused on math. No accounts, no ads, no tracking, and no internet permission.</string>
+    <string name="version_label">Version</string>
+    <string name="source_code">Source code</string>
+    <string name="view_source">View on GitHub</string>
+
+    <string name="enabled_keyboard_status">MatheyBoard is enabled</string>
+    <string name="disabled_keyboard_status">MatheyBoard is not enabled yet</string>
+    <string name="selected_keyboard_status">MatheyBoard is your current keyboard</string>
+    <string name="not_selected_keyboard_status">Another keyboard is currently selected</string>
+
+    <string name="math_panel">Math symbols</string>
+    <string name="math_tab_recent">Recent</string>
+    <string name="math_empty_hint">Symbols you use will appear here.</string>
+    <string name="math_latex_note">LaTeX commands are inserted as plain text.</string>
+    <string name="emoji">Emoji</string>
+    <string name="emoji_recent">Recent</string>
+    <string name="emoji_smileys">Smileys</string>
+    <string name="emoji_gestures">Gestures</string>
+    <string name="emoji_hearts">Hearts</string>
+    <string name="emoji_animals">Animals</string>
+    <string name="emoji_food">Food &amp; drinks</string>
+    <string name="emoji_travel">Travel</string>
+    <string name="emoji_objects">Objects</string>
+    <string name="emoji_symbols">Symbols</string>
+    <string name="emoji_empty_hint">Emoji you use will appear here.</string>
+
+    <string name="clipboard">Clipboard</string>
+    <string name="clipboard_empty_title">Nothing copied yet</string>
+    <string name="clipboard_empty_desc">Copy text in any app and it will appear here while the keyboard is open.</string>
+    <string name="clipboard_paste_current">Paste current clipboard</string>
+    <string name="clipboard_clear">Clear all</string>
+    <string name="clipboard_removed">Removed from clipboard history</string>
+    <string name="clipboard_cleared">Clipboard history cleared</string>
+    <string name="clipboard_note">Clipboard history stays on your device.</string>
+    <string name="clipboard_paste_failed">Could not read the clipboard</string>
+    <string name="clipboard_delete_hint">Long-press an item to remove it</string>
+
+    <string name="switch_to_english">Switch to English</string>
+    <string name="switch_to_persian">Switch to فارسی</string>
+    <string name="language_english">English (US)</string>
+    <string name="language_persian">فارسی</string>
+    <string name="math_button">Math symbols</string>
+    <string name="emoji_button">Emoji</string>
+    <string name="clipboard_button">Clipboard</string>
+    <string name="theme_button">Toggle keyboard theme</string>
+    <string name="settings_button">Keyboard settings</string>
+    <string name="hide_keyboard">Hide keyboard</string>
+    <string name="backspace">Backspace</string>
+    <string name="enter">Enter</string>
+    <string name="space">Space</string>
+    <string name="switch_keyboard">Switch keyboard</string>
+    <string name="show_keyboards">Show all keyboards</string>
+    <string name="shift">Shift</string>
+    <string name="caps_lock">Caps lock</string>
+    <string name="language_button">Switch language</string>
+    <string name="light_theme_on">Light theme</string>
+    <string name="dark_theme_on">Dark theme</string>
+    <string name="close">Close</string>
+    <string name="back">Back</string>
+    <string name="symbols_more">More symbols</string>
+    <string name="symbols_letters">Letters</string>
+    <string name="format_error_no_app">No app found to open this link</string>
+    <string name="math_recent_clear">Clear recent</string>
+    <string name="copy_symbol_hint">Tap to insert. Long-press to copy.</string>
+    <string name="copied">Copied</string>
+</resources>
