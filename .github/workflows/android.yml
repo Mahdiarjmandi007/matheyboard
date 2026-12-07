@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build debug APK
+    name: Build test APK
     runs-on: ubuntu-latest
 
     steps:
@@ -56,15 +56,16 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
 
-      - name: Prepare artifact
+      - name: Prepare test artifact
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/MatheyBoard-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/MatheyBoard-test-debug.apk
           ls -lh dist
+          echo "This is a debug test build. Install signed releases from GitHub Releases instead."
 
-      - name: Upload APK
+      - name: Upload test APK
         uses: actions/upload-artifact@v4
         with:
-          name: MatheyBoard-debug-apk
-          path: dist/MatheyBoard-debug.apk
+          name: MatheyBoard-test-build
+          path: dist/MatheyBoard-test-debug.apk
           if-no-files-found: error
