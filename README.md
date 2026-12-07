@@ -113,4 +113,6 @@ app/src/main/java/com/matheyboard/keyboard/
 
 ## License
 
-This is a personal project. No license has been added yet; ask the repository owner before redistributing.
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+
+Author: **Mahdi Arjmandi**
