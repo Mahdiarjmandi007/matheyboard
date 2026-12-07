@@ -21,8 +21,8 @@ android {
         applicationId = "com.matheyboard.keyboard"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
 
         resourceConfigurations += listOf("en", "fa")
         vectorDrawables.useSupportLibrary = true
@@ -40,6 +40,12 @@ android {
                 storePassword = keystoreProperties.getProperty("storePassword")
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
+                // Use the modern APK signature schemes as well as legacy JAR
+                // signing so release APKs verify on the widest range of
+                // devices and security scanners.
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
