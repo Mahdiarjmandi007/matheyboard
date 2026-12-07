@@ -1,0 +1,19 @@
+* text=auto
+
+# The Gradle shell launcher must stay LF so it runs on Linux CI runners.
+gradlew text eol=lf
+*.sh text eol=lf
+
+# Windows launchers keep CRLF.
+gradlew.bat text eol=crlf
+*.bat text eol=crlf
+
+# Source and docs use LF everywhere.
+*.kt text eol=lf
+*.kts text eol=lf
+*.gradle text eol=lf
+*.xml text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.pro text eol=lf

@@ -4,16 +4,21 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Typeface
 import android.os.Build
+import android.util.DisplayMetrics
 import android.view.Gravity
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.View.MeasureSpec
+import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import kotlin.math.max
 import kotlin.math.min
 
 class KeyboardRootView(
@@ -35,6 +40,7 @@ class KeyboardRootView(
     private lateinit var vertical: LinearLayout
     private lateinit var toolbar: LinearLayout
     private lateinit var host: FrameLayout
+    private lateinit var bottomSpacer: View
     private lateinit var keyboardView: KeyboardView
     private lateinit var overlay: KeyboardOverlayView
     private lateinit var mathButton: TextView
@@ -48,6 +54,10 @@ class KeyboardRootView(
     private var mathPanel: MathPanelView? = null
     private var emojiPanel: EmojiPanelView? = null
     private var clipboardPanel: ClipboardPanelView? = null
+
+    private var requestedBottomInset = 0
+    private var bottomInsetPx = 0
+    private var receivedWindowInsets = false
 
     init {
         clipChildren = false
@@ -76,13 +86,31 @@ class KeyboardRootView(
         overlay = KeyboardOverlayView(service, theme)
         overlay.layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
 
+        bottomSpacer = View(service).apply {
+            layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0)
+            setBackgroundColor(theme.background)
+        }
+
         vertical.addView(toolbar, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, dp(46)))
         vertical.addView(host)
+        vertical.addView(bottomSpacer)
         addView(vertical)
         addView(overlay)
 
         keyboardView.overlay = overlay
+        ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+            handleWindowInsets(insets)
+            insets
+        }
         applyPreferences()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        ViewCompat.requestApplyInsets(this)
+        post { evaluateBottomInset() }
+        // The IME window can be positioned one frame after the first layout.
+        postDelayed({ evaluateBottomInset() }, 48L)
     }
 
     fun applyPreferences() {
@@ -91,6 +119,7 @@ class KeyboardRootView(
         vertical.setBackgroundColor(theme.background)
         toolbar.setBackgroundColor(theme.background)
         host.setBackgroundColor(theme.background)
+        bottomSpacer.setBackgroundColor(theme.background)
 
         mathButton.text = "Σ"
         mathButton.setTextColor(theme.accentText)
@@ -323,11 +352,105 @@ class KeyboardRootView(
     }
 
     private fun updateKeyboardHeight() {
-        val desired = calculateKeyboardHeight()
-        val current = (host.layoutParams as? LinearLayout.LayoutParams)?.height ?: -1
-        if (current != desired) {
-            host.layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, desired)
-            requestLayout()
+        val preferred = calculateKeyboardHeight()
+        val inset = bottomInsetPx
+        val hostHeight = (preferred - inset).coerceAtLeast(dp(150))
+        val spacerHeight = if (inset > 0) inset else 0
+
+        var changed = false
+        val currentHost = (host.layoutParams as? LinearLayout.LayoutParams)?.height ?: -1
+        if (currentHost != hostHeight) {
+            host.layoutParams = LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, hostHeight)
+            changed = true
+        }
+        val currentSpacer = (bottomSpacer.layoutParams as? LinearLayout.LayoutParams)?.height ?: -1
+        if (currentSpacer != spacerHeight) {
+            bottomSpacer.layoutParams = LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                spacerHeight,
+            )
+            changed = true
+        }
+        if (changed) requestLayout()
+    }
+
+    private fun handleWindowInsets(insets: WindowInsetsCompat) {
+        receivedWindowInsets = true
+        val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+        val gestures = insets.getInsets(WindowInsetsCompat.Type.systemGestures()).bottom
+        val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout()).bottom
+        requestedBottomInset = maxOf(nav, gestures, cutout)
+        post { evaluateBottomInset() }
+    }
+
+    /**
+     * Some Android builds lay the input-method window underneath the
+     * navigation bar. If that is the case, keep the keys above it. If the
+     * window is already positioned above the nav bar, adding padding again
+     * would create a dead strip, so only pad when the window really reaches
+     * the bottom edge of the display.
+     */
+    private fun evaluateBottomInset() {
+        if (!isAttachedToWindow) return
+        if (!isLaidOut) {
+            if (height == 0) postDelayed({ evaluateBottomInset() }, 32L)
+            return
+        }
+        val requested = if (!receivedWindowInsets) {
+            maxOf(requestedBottomInset, navigationBarFallbackHeight())
+        } else {
+            requestedBottomInset
+        }
+        val needsPadding = requested > 0 && overlapsBottomInset(requested)
+        val applied = if (needsPadding) requested else 0
+        if (applied == bottomInsetPx) return
+        bottomInsetPx = applied
+        updateKeyboardHeight()
+    }
+
+    /**
+     * A few IME window implementations never dispatch window insets. Fall
+     * back to the platform navigation-bar dimension only in that case, and
+     * still require the keyboard window to actually overlap the bottom edge.
+     */
+    private fun navigationBarFallbackHeight(): Int {
+        val id = service.resources.getIdentifier(
+            "navigation_bar_height",
+            "dimen",
+            "android",
+        )
+        if (id == 0) return 0
+        return try {
+            service.resources.getDimensionPixelSize(id).coerceAtMost(dp(64))
+        } catch (_: Exception) {
+            0
+        }
+    }
+
+    private fun overlapsBottomInset(inset: Int): Boolean {
+        val location = IntArray(2)
+        getLocationOnScreen(location)
+        val viewBottom = location[1] + height
+        val gapBelowWindow = realScreenHeight() - viewBottom
+        // If the window already stops at/above the navigation bar, leave it
+        // alone. Otherwise lift the keys by the obstructed amount.
+        return gapBelowWindow < inset
+    }
+
+    private fun realScreenHeight(): Int {
+        val wm = service.getSystemService(WindowManager::class.java)
+            ?: return service.resources.displayMetrics.heightPixels
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                wm.maximumWindowMetrics.bounds.height()
+            } else {
+                val metrics = DisplayMetrics()
+                @Suppress("DEPRECATION")
+                wm.defaultDisplay.getRealMetrics(metrics)
+                metrics.heightPixels
+            }
+        } catch (_: Exception) {
+            service.resources.displayMetrics.heightPixels
         }
     }
 
