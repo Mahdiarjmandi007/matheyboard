@@ -196,11 +196,11 @@ class AppSmokeTest {
             MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
             MeasureSpec.makeMeasureSpec(2400, MeasureSpec.AT_MOST),
         )
-        val height = view.measuredHeight.coerceAtLeast(1)
+        val height = view.measuredHeight
+        assertTrue("View did not get a usable height", height > 0)
         view.layout(0, 0, width, height)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         view.draw(Canvas(bitmap))
-        assertTrue("View did not get a usable height", height > 0)
     }
 
     private class RecordingListener(
