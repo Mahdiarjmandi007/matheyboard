@@ -153,9 +153,10 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
     fun commitSpace() {
         val ic = currentInputConnection ?: return
         try {
-            val before = ic.getTextBeforeCursor(2, 0)?.toString()
-            if (prefs.doubleSpacePeriod && before == "  ") {
+            val before = if (prefs.doubleSpacePeriod) ic.getTextBeforeCursor(2, 0) else null
+            if (shouldReplaceSpaceWithPeriod(before) && ic.getSelectedText(0).isNullOrEmpty() &&
                 ic.deleteSurroundingText(1, 0)
+            ) {
                 ic.commitText(". ", 1)
             } else {
                 ic.commitText(" ", 1)
@@ -468,4 +469,10 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
             null
         }
     }
+}
+
+internal fun shouldReplaceSpaceWithPeriod(beforeCursor: CharSequence?): Boolean {
+    if (beforeCursor?.length != 2 || beforeCursor[1] != ' ') return false
+    val preceding = beforeCursor[0]
+    return !preceding.isWhitespace() && preceding !in ".!?;:؟؛…"
 }

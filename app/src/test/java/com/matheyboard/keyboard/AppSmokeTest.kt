@@ -23,6 +23,16 @@ import org.robolectric.annotation.Config
 class AppSmokeTest {
 
     @Test
+    fun doubleSpaceRequiresOneSpaceAfterText() {
+        assertTrue(shouldReplaceSpaceWithPeriod("d "))
+        assertTrue(shouldReplaceSpaceWithPeriod("م "))
+        assertTrue(!shouldReplaceSpaceWithPeriod("rd"))
+        assertTrue(!shouldReplaceSpaceWithPeriod("  "))
+        assertTrue(!shouldReplaceSpaceWithPeriod(". "))
+        assertTrue(!shouldReplaceSpaceWithPeriod(null))
+    }
+
+    @Test
     fun mathCatalogueIsBroad() {
         assertTrue(MathCatalog.categories.size >= 10)
         val symbolCount = MathCatalog.categories.sumOf { it.symbols.size }
