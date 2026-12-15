@@ -55,9 +55,8 @@ class KeyboardRootView(
     private var emojiPanel: EmojiPanelView? = null
     private var clipboardPanel: ClipboardPanelView? = null
 
-    private var requestedBottomInset = 0
+    private var dispatchedInsets: WindowInsetsCompat? = null
     private var bottomInsetPx = 0
-    private var receivedWindowInsets = false
 
     init {
         clipChildren = false
@@ -107,6 +106,7 @@ class KeyboardRootView(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        dispatchedInsets = null
         ViewCompat.requestApplyInsets(this)
         post { evaluateBottomInset() }
         // The IME window can be positioned one frame after the first layout.
@@ -375,11 +375,7 @@ class KeyboardRootView(
     }
 
     private fun handleWindowInsets(insets: WindowInsetsCompat) {
-        receivedWindowInsets = true
-        val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-        val gestures = insets.getInsets(WindowInsetsCompat.Type.systemGestures()).bottom
-        val cutout = insets.getInsets(WindowInsetsCompat.Type.displayCutout()).bottom
-        requestedBottomInset = maxOf(nav, gestures, cutout)
+        dispatchedInsets = insets
         post { evaluateBottomInset() }
     }
 
@@ -396,45 +392,20 @@ class KeyboardRootView(
             if (height == 0) postDelayed({ evaluateBottomInset() }, 32L)
             return
         }
-        val requested = if (!receivedWindowInsets) {
-            maxOf(requestedBottomInset, navigationBarFallbackHeight())
-        } else {
-            requestedBottomInset
-        }
-        val needsPadding = requested > 0 && overlapsBottomInset(requested)
-        val applied = if (needsPadding) requested else 0
+        val insets = dispatchedInsets ?: ViewCompat.getRootWindowInsets(this)
+        val insetTypes = WindowInsetsCompat.Type.navigationBars() or
+            WindowInsetsCompat.Type.systemGestures() or WindowInsetsCompat.Type.displayCutout()
+        val requested = insets?.getInsets(insetTypes)?.bottom ?: 0
+        val applied = bottomInsetOverlap(requested, gapBelowWindow())
         if (applied == bottomInsetPx) return
         bottomInsetPx = applied
         updateKeyboardHeight()
     }
 
-    /**
-     * A few IME window implementations never dispatch window insets. Fall
-     * back to the platform navigation-bar dimension only in that case, and
-     * still require the keyboard window to actually overlap the bottom edge.
-     */
-    private fun navigationBarFallbackHeight(): Int {
-        val id = service.resources.getIdentifier(
-            "navigation_bar_height",
-            "dimen",
-            "android",
-        )
-        if (id == 0) return 0
-        return try {
-            service.resources.getDimensionPixelSize(id).coerceAtMost(dp(64))
-        } catch (_: Exception) {
-            0
-        }
-    }
-
-    private fun overlapsBottomInset(inset: Int): Boolean {
+    private fun gapBelowWindow(): Int {
         val location = IntArray(2)
         getLocationOnScreen(location)
-        val viewBottom = location[1] + height
-        val gapBelowWindow = realScreenHeight() - viewBottom
-        // If the window already stops at/above the navigation bar, leave it
-        // alone. Otherwise lift the keys by the obstructed amount.
-        return gapBelowWindow < inset
+        return realScreenHeight() - (location[1] + height)
     }
 
     private fun realScreenHeight(): Int {
@@ -562,6 +533,7 @@ class KeyboardRootView(
         val height = bottom - top
         vertical.layout(0, 0, width, height)
         overlay.layout(0, 0, width, height)
+        if (changed) post { evaluateBottomInset() }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -666,3 +638,6 @@ class KeyboardRootView(
         closePanel()
     }
 }
+
+internal fun bottomInsetOverlap(inset: Int, windowGap: Int): Int =
+    (inset - windowGap.coerceAtLeast(0)).coerceAtLeast(0)
