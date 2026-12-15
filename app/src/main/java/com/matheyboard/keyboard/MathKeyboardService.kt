@@ -13,6 +13,7 @@ import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import java.text.BreakIterator
@@ -184,7 +185,7 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
         try {
             val selected = ic.getSelectedText(0)
             if (!selected.isNullOrEmpty()) {
-                ic.commitText("", 1)
+                if (!ic.commitText("", 1)) sendDeleteKey()
             } else {
                 val before = ic.getTextBeforeCursor(64, 0)?.toString()
                 if (before.isNullOrEmpty()) {
@@ -193,7 +194,7 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
                     val boundary = lastGraphemeBoundary(before)
                     val count = before.length - boundary
                     if (count > 0) {
-                        ic.deleteSurroundingText(count, 0)
+                        deleteBeforeCursor(ic, count, ::sendDeleteKey)
                     } else {
                         sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
                     }
@@ -210,7 +211,7 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
         try {
             val selected = ic.getSelectedText(0)
             if (!selected.isNullOrEmpty()) {
-                ic.commitText("", 1)
+                if (!ic.commitText("", 1)) sendDeleteKey()
             } else {
                 val before = ic.getTextBeforeCursor(128, 0)?.toString()
                 if (before.isNullOrEmpty()) {
@@ -229,7 +230,7 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
                         if (count <= 0) {
                             deleteOneCharacter(ic)
                         } else {
-                            ic.deleteSurroundingText(count, 0)
+                            deleteBeforeCursor(ic, count, ::sendDeleteKey)
                         }
                     }
                 }
@@ -240,7 +241,7 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
         scheduleShiftUpdate()
     }
 
-    private fun deleteOneCharacter(ic: android.view.inputmethod.InputConnection) {
+    private fun deleteOneCharacter(ic: InputConnection) {
         try {
             val before = ic.getTextBeforeCursor(64, 0)?.toString()
             if (before.isNullOrEmpty()) {
@@ -249,10 +250,14 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
             }
             val boundary = lastGraphemeBoundary(before)
             val count = before.length - boundary
-            if (count > 0) ic.deleteSurroundingText(count, 0) else sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+            deleteBeforeCursor(ic, count, ::sendDeleteKey)
         } catch (_: Exception) {
             sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
         }
+    }
+
+    private fun sendDeleteKey() {
+        sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
     }
 
     private fun lastGraphemeBoundary(text: String): Int {
