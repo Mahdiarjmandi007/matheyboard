@@ -1,4 +1,4 @@
-name: Build APK
+name: Android CI
 
 on:
   push:
@@ -15,57 +15,41 @@ concurrency:
 
 jobs:
   build:
-    name: Build test APK
+    name: Test, lint and build debug APK
     runs-on: ubuntu-latest
 
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
           cache: gradle
 
-      # The runner image already has the Android SDK and sdkmanager. The old
-      # android-actions/setup-android action fails in 2026 because it tries to
-      # install a "tools" package that no longer exists.
       - name: Install Android SDK components
         run: |
-          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
-          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" -type f -name sdkmanager 2>/dev/null | head -n 1)
-          if [ -z "$SDKMANAGER" ]; then
-            SDKMANAGER=$(command -v sdkmanager || true)
-          fi
-          if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager was not found in $SDK_ROOT"
-            exit 1
-          fi
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-          yes | "$SDKMANAGER" --licenses > /dev/null || true
-          yes | "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.1" > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-35" "build-tools;35.0.1"
 
-      - name: Prepare Gradle wrapper
-        run: |
-          sed -i 's/\r$//' gradlew
-          chmod +x ./gradlew
+      - name: Run unit tests, lint and build APK
+        run: bash ./gradlew --no-daemon --stacktrace --continue :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 
-      - name: Build debug APK
-        run: ./gradlew assembleDebug --stacktrace
-
-      - name: Prepare test artifact
-        run: |
-          mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk dist/MatheyBoard-test-debug.apk
-          ls -lh dist
-          echo "This is a debug test build. Install signed releases from GitHub Releases instead."
-
-      - name: Upload test APK
+      - name: Upload test and lint reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: MatheyBoard-test-build
-          path: dist/MatheyBoard-test-debug.apk
+          name: MatheyBoard-debug-reports-${{ github.run_number }}
+          path: app/build/reports/
+          if-no-files-found: warn
+
+      - name: Name debug APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk "MatheyBoard-debug-${{ github.run_number }}.apk"
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MatheyBoard-debug-${{ github.run_number }}
+          path: MatheyBoard-debug-${{ github.run_number }}.apk
           if-no-files-found: error
