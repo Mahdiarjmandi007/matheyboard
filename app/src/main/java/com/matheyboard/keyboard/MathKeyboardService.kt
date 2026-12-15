@@ -1,5 +1,6 @@
 package com.matheyboard.keyboard
 
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.SharedPreferences
@@ -359,13 +360,13 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
     }
 
     fun pasteCurrentClipboard(): Boolean {
-        val text = readClipboardText()
-        if (text.isNullOrBlank()) {
+        val clip = readClipboard()
+        if (clip == null) {
             Toast.makeText(this, R.string.clipboard_paste_failed, Toast.LENGTH_SHORT).show()
             return false
         }
-        commitText(text)
-        prefs.addClipboard(text)
+        commitText(clip.text)
+        if (!clip.sensitive) prefs.addClipboard(clip.text)
         return true
     }
 
@@ -453,17 +454,24 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
 
     private fun captureClipboard() {
         if (passwordField) return
-        val text = readClipboardText() ?: return
-        prefs.addClipboard(text)
+        val clip = readClipboard() ?: return
+        if (clip.sensitive) return
+        prefs.addClipboard(clip.text)
         root?.onClipboardChanged()
     }
 
-    private fun readClipboardText(): String? {
+    private data class ClipboardText(val text: String, val sensitive: Boolean)
+
+    private fun readClipboard(): ClipboardText? {
         if (passwordField) return null
         return try {
             val clip = clipboardManager?.primaryClip ?: return null
             if (clip.itemCount == 0) return null
-            clip.getItemAt(0).coerceToText(this)?.toString()?.takeIf { it.isNotBlank() }
+            val text = clip.getItemAt(0).coerceToText(this)?.toString()?.takeIf { it.isNotBlank() }
+                ?: return null
+            val sensitive = clip.description.extras
+                ?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true
+            ClipboardText(text, sensitive)
         } catch (_: Exception) {
             null
         }
