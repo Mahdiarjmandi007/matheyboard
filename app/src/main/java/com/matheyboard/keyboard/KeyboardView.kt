@@ -4,15 +4,21 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PointF
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.widget.Button
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
+import androidx.customview.widget.ExploreByTouchHelper
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
@@ -103,11 +109,65 @@ class KeyboardView(
     private val rowGap = dpF(4.5f)
     private val iconSize = dpF(22f)
 
+    private val keyAccessibility = object : ExploreByTouchHelper(this) {
+        override fun getVirtualViewAt(x: Float, y: Float): Int =
+            positionedKeys.indexOfFirst { it.rect.contains(x, y) }
+                .takeIf { it >= 0 } ?: INVALID_ID
+
+        override fun getVisibleVirtualViews(virtualViewIds: MutableList<Int>) {
+            virtualViewIds.addAll(positionedKeys.indices)
+        }
+
+        override fun onPopulateNodeForVirtualView(id: Int, node: AccessibilityNodeInfoCompat) {
+            val key = positionedKeys.getOrNull(id)
+            if (key == null) {
+                node.contentDescription = ""
+                node.setBoundsInParent(Rect())
+                return
+            }
+            node.className = Button::class.java.name
+            node.contentDescription = accessibilityLabel(key.spec)
+            val bounds = Rect()
+            key.rect.roundOut(bounds)
+            node.setBoundsInParent(bounds)
+            node.isClickable = true
+            node.addAction(AccessibilityNodeInfoCompat.ACTION_CLICK)
+        }
+
+        override fun onPerformActionForVirtualView(id: Int, action: Int, arguments: Bundle?): Boolean {
+            if (action != AccessibilityNodeInfoCompat.ACTION_CLICK) return false
+            val key = positionedKeys.getOrNull(id) ?: return false
+            listener?.onKeyFeedback()
+            sendEventForVirtualView(id, android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED)
+            performKey(key.spec)
+            return true
+        }
+    }
+
     init {
-        isClickable = true
-        isFocusable = false
+        ViewCompat.setAccessibilityDelegate(this, keyAccessibility)
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
         contentDescription = context.getString(R.string.keyboard_name)
+    }
+
+    override fun dispatchHoverEvent(event: MotionEvent): Boolean =
+        keyAccessibility.dispatchHoverEvent(event) || super.dispatchHoverEvent(event)
+
+    private fun accessibilityLabel(spec: KeySpec): CharSequence = when (spec.action) {
+        KeyAction.TEXT, KeyAction.TO_SYMBOLS -> displayLabel(spec)
+        KeyAction.SPACE -> context.getString(R.string.space)
+        KeyAction.BACKSPACE -> context.getString(R.string.backspace)
+        KeyAction.ENTER -> context.getString(R.string.enter)
+        KeyAction.SHIFT -> context.getString(if (capsLock) R.string.caps_lock else R.string.shift)
+        KeyAction.GLOBE -> context.getString(R.string.switch_keyboard)
+        KeyAction.TO_LETTERS -> context.getString(R.string.symbols_letters)
+        KeyAction.TO_MORE_SYMBOLS -> context.getString(R.string.symbols_more)
+        KeyAction.LANGUAGE -> context.getString(R.string.language_button)
+        KeyAction.MATH -> context.getString(R.string.math_button)
+        KeyAction.EMOJI -> context.getString(R.string.emoji_button)
+        KeyAction.CLIPBOARD -> context.getString(R.string.clipboard_button)
+        KeyAction.SETTINGS -> context.getString(R.string.settings_button)
+        KeyAction.HIDE -> context.getString(R.string.hide_keyboard)
     }
 
     fun setTheme(theme: KeyboardTheme) {
@@ -154,6 +214,7 @@ class KeyboardView(
         if (capsLock || oneShotShift) return
         if (autoShift == caps) return
         autoShift = caps
+        keyAccessibility.invalidateRoot()
         invalidate()
     }
 
@@ -219,6 +280,7 @@ class KeyboardView(
             }
             y += rowHeight + rowGap
         }
+        keyAccessibility.invalidateRoot()
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -408,6 +470,7 @@ class KeyboardView(
             oneShotShift = false
             autoShift = false
         }
+        keyAccessibility.invalidateRoot()
         invalidate()
     }
 
@@ -423,6 +486,7 @@ class KeyboardView(
         } else {
             oneShotShift = true
         }
+        keyAccessibility.invalidateRoot()
         invalidate()
     }
 
@@ -437,6 +501,8 @@ class KeyboardView(
         return null
     }
 
+    // Each virtual key provides its own accessibility click action.
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> return onDown(event)
