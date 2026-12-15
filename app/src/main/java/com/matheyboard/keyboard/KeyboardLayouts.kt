@@ -91,6 +91,7 @@ object KeyboardLayouts {
             KeyboardLayer.SYMBOLS -> symbols(language)
             KeyboardLayer.MORE_SYMBOLS -> moreSymbols(language)
             KeyboardLayer.NUMERIC -> numeric()
+            KeyboardLayer.PHONE -> numeric(phone = true)
         }
 
     private fun text(label: String, weight: Float = 1f, alternates: List<String> = emptyList()): KeySpec =
@@ -261,16 +262,22 @@ object KeyboardLayouts {
         )
     }
 
-    private fun numeric(): KeyboardLayout = KeyboardLayout(
+    private fun numeric(phone: Boolean = false): KeyboardLayout = KeyboardLayout(
         listOf(
             RowSpec(listOf("1", "2", "3", "4", "5").map { text(it, alternates = digitAlternates[it].orEmpty()) }),
             RowSpec(listOf("6", "7", "8", "9", "0").map { text(it, alternates = digitAlternates[it].orEmpty()) }),
             RowSpec(
                 buildList {
-                    add(text("."))
-                    add(text(","))
-                    add(text("-", alternates = listOf("–", "—", "−")))
-                    add(text("+", alternates = listOf("±", "×", "÷")))
+                    if (phone) {
+                        add(text("*"))
+                        add(text("#"))
+                        add(text("+"))
+                    } else {
+                        add(text("."))
+                        add(text(","))
+                        add(text("-", alternates = listOf("–", "—", "−")))
+                        add(text("+", alternates = listOf("±", "×", "÷")))
+                    }
                     add(backspaceKey())
                 },
             ),

@@ -57,7 +57,6 @@ class KeyboardView(
     private var numberRowEnabled = false
     private var previewEnabled = true
     private var enterIcon = SpecialIcon.ENTER
-    private var editorNumeric = false
 
     private var capsLock = false
     private var oneShotShift = false
@@ -202,9 +201,8 @@ class KeyboardView(
         invalidate()
     }
 
-    fun prepareForEditor(numeric: Boolean) {
-        editorNumeric = numeric
-        layer = if (numeric) KeyboardLayer.NUMERIC else KeyboardLayer.LETTERS
+    fun prepareForEditor(initialLayer: KeyboardLayer) {
+        layer = initialLayer
         clearShiftState()
         cancelTouchState()
         rebuildLayout()

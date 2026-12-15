@@ -18,12 +18,19 @@ import android.widget.Toast
 import java.text.BreakIterator
 import java.util.Locale
 
+internal fun initialKeyboardLayer(inputType: Int): KeyboardLayer =
+    when (inputType and EditorInfo.TYPE_MASK_CLASS) {
+        EditorInfo.TYPE_CLASS_PHONE -> KeyboardLayer.PHONE
+        EditorInfo.TYPE_CLASS_NUMBER, EditorInfo.TYPE_CLASS_DATETIME -> KeyboardLayer.NUMERIC
+        else -> KeyboardLayer.LETTERS
+    }
+
 class MathKeyboardService : android.inputmethodservice.InputMethodService() {
 
     private lateinit var prefs: Prefs
     private var root: KeyboardRootView? = null
 
-    private var editorNumeric = false
+    private var editorLayer = KeyboardLayer.LETTERS
     private var passwordField = false
     private var multiline = false
     private var enterIcon = SpecialIcon.ENTER
@@ -61,7 +68,7 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
         root = view
         view.applyPreferences()
         view.setClipboardEnabled(!passwordField)
-        view.prepareForEditor(editorNumeric, enterIcon)
+        view.prepareForEditor(editorLayer, enterIcon)
         return view
     }
 
@@ -76,7 +83,7 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
 
         root?.applyPreferences()
         root?.setClipboardEnabled(!passwordField)
-        root?.prepareForEditor(editorNumeric, enterIcon)
+        root?.prepareForEditor(editorLayer, enterIcon)
         root?.setEnterIcon(enterIcon)
 
         if (passwordField) {
@@ -372,7 +379,7 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
     }
 
     private fun updateEditorState(info: EditorInfo) {
-        editorNumeric = isNumericInput(info.inputType)
+        editorLayer = initialKeyboardLayer(info.inputType)
         passwordField = isPasswordInput(info.inputType)
         multiline = isMultilineInput(info.inputType)
 
@@ -387,14 +394,6 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
             action == EditorInfo.IME_ACTION_GO -> SpecialIcon.NEXT
             else -> SpecialIcon.ENTER
         }
-    }
-
-    private fun isNumericInput(inputType: Int): Boolean = when (inputType and EditorInfo.TYPE_MASK_CLASS) {
-        EditorInfo.TYPE_CLASS_NUMBER,
-        EditorInfo.TYPE_CLASS_PHONE,
-        EditorInfo.TYPE_CLASS_DATETIME,
-        -> true
-        else -> false
     }
 
     private fun isMultilineInput(inputType: Int): Boolean {

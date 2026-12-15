@@ -7,6 +7,7 @@ enum class KeyboardLayer {
     SYMBOLS,
     MORE_SYMBOLS,
     NUMERIC,
+    PHONE,
 }
 
 enum class KeyAction {

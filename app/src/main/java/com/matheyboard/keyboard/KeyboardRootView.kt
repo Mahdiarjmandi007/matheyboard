@@ -156,10 +156,10 @@ class KeyboardRootView(
         updateToolbarState()
     }
 
-    fun prepareForEditor(numeric: Boolean, icon: SpecialIcon) {
+    fun prepareForEditor(initialLayer: KeyboardLayer, icon: SpecialIcon) {
         closePanel()
         setEnterIcon(icon)
-        keyboardView.prepareForEditor(numeric)
+        keyboardView.prepareForEditor(initialLayer)
     }
 
     fun setEnterIcon(icon: SpecialIcon) {
