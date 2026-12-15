@@ -42,6 +42,14 @@ class AppSmokeTest {
     }
 
     @Test
+    fun phoneEditorsGetTelephoneSymbols() {
+        val layer = initialKeyboardLayer(android.text.InputType.TYPE_CLASS_PHONE)
+        val phoneKeys = KeyboardLayouts.build("en", layer, false).rows.flatMap { it.keys }
+        assertTrue(phoneKeys.map { it.label }.containsAll(listOf("*", "#", "+")))
+        assertEquals(KeyboardLayer.NUMERIC, initialKeyboardLayer(android.text.InputType.TYPE_CLASS_NUMBER))
+    }
+
+    @Test
     fun activitiesStart() {
         Robolectric.buildActivity(MainActivity::class.java).setup()
         Robolectric.buildActivity(SettingsActivity::class.java).setup()
