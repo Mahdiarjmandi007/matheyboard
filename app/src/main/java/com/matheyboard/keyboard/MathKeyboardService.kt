@@ -18,10 +18,6 @@ import android.widget.Toast
 import java.text.BreakIterator
 import java.util.Locale
 
-internal fun deleteBeforeCursor(connection: InputConnection, count: Int, fallback: () -> Unit) {
-    if (count <= 0 || !connection.deleteSurroundingText(count, 0)) fallback()
-}
-
 class MathKeyboardService : android.inputmethodservice.InputMethodService() {
 
     private lateinit var prefs: Prefs
