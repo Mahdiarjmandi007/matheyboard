@@ -79,6 +79,30 @@ class AppSmokeTest {
     }
 
     @Test
+    fun rejectedDeletionUsesFallbackOnce() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        var accepted = false
+        var calls = 0
+        var fallbackCalls = 0
+        val connection = object : android.view.inputmethod.BaseInputConnection(View(context), true) {
+            override fun deleteSurroundingText(beforeLength: Int, afterLength: Int): Boolean {
+                assertEquals(2, beforeLength)
+                assertEquals(0, afterLength)
+                calls++
+                return accepted
+            }
+        }
+
+        deleteBeforeCursor(connection, 2) { fallbackCalls++ }
+        assertEquals(1, fallbackCalls)
+
+        accepted = true
+        deleteBeforeCursor(connection, 2) { fallbackCalls++ }
+        assertEquals(2, calls)
+        assertEquals(1, fallbackCalls)
+    }
+
+    @Test
     fun twoThumbTypingCommitsBothTouches() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = Prefs(context)
