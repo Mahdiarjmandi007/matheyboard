@@ -232,6 +232,14 @@ class AppSmokeTest {
         )
     }
 
+    @Test
+    fun bottomPaddingOnlyCoversOverlappingInset() {
+        assertEquals(0, bottomInsetOverlap(24, 24))
+        assertEquals(14, bottomInsetOverlap(24, 10))
+        assertEquals(24, bottomInsetOverlap(24, 0))
+        assertEquals(0, bottomInsetOverlap(0, 0))
+    }
+
     private fun drawAtPhoneSize(view: View) {
         val width = 1080
         view.measure(
