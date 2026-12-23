@@ -68,6 +68,16 @@ class AppSmokeTest {
     }
 
     @Test
+    @Config(qualifiers = "fa")
+    fun persianOnboardingStepTitlesDoNotDuplicateNumbers() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val stepOne = context.getString(R.string.step_enable_title)
+        val stepTwo = context.getString(R.string.step_select_title)
+        assertTrue("Expected step 1 title without leading number, got: $stepOne", !stepOne.startsWith("۱"))
+        assertTrue("Expected step 2 title without leading number, got: $stepTwo", !stepTwo.startsWith("۲"))
+    }
+
+    @Test
     fun inputViewMeasuresAndDraws() {
         val service = Robolectric.buildService(MathKeyboardService::class.java).create().get()
         val view = service.onCreateInputView()
