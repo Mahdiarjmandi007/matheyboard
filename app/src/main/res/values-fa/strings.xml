@@ -6,9 +6,9 @@
     <string name="app_tagline">یک کیبورد سبک با حال‌وهوای Gboard و پنل کامل علائم ریاضی</string>
 
     <string name="get_started">شروع کنیم</string>
-    <string name="step_enable_title">۱. MatheyBoard را فعال کنید</string>
+    <string name="step_enable_title">MatheyBoard را فعال کنید</string>
     <string name="step_enable_desc">MatheyBoard را در تنظیمات کیبورد دستگاه روشن کنید.</string>
-    <string name="step_select_title">۲. کیبورد خود را انتخاب کنید</string>
+    <string name="step_select_title">کیبورد خود را انتخاب کنید</string>
     <string name="step_select_desc">MatheyBoard را به‌عنوان کیبورد فعال انتخاب کنید. هر زمان خواستید با دکمه کره زمین بین کیبوردها جابه‌جا شوید.</string>
     <string name="enable_keyboard">فعال‌سازی</string>
     <string name="select_keyboard">انتخاب</string>
