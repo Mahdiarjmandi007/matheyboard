@@ -394,6 +394,76 @@ class AppSmokeTest {
         assertEquals(listOf("ا", "آ", "ا", "ژ", "\u064E", "ئ", "ؤ", "\u200C"), typed)
     }
 
+    @Test
+    fun panelBottomBarTriggersFeedbackAndRepeatsBackspaceOnHold() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val theme = KeyboardTheme.from(context, Prefs(context))
+        val bar = PanelBottomBar(context, theme)
+        var feedbackCalls = 0
+        var lettersCalls = 0
+        var spaceCalls = 0
+        var backspaceCalls = 0
+        var enterCalls = 0
+
+        bar.listener = object : PanelBottomBar.Listener {
+            override fun onLetters() {
+                lettersCalls++
+            }
+
+            override fun onSpace() {
+                spaceCalls++
+            }
+
+            override fun onBackspace() {
+                backspaceCalls++
+            }
+
+            override fun onEnter() {
+                enterCalls++
+            }
+
+            override fun onKeyFeedback() {
+                feedbackCalls++
+            }
+        }
+
+        layoutView(bar, 1080, 160)
+
+        bar.getChildAt(0).performClick() // ABC
+        bar.getChildAt(1).performClick() // Space
+        bar.getChildAt(3).performClick() // Enter
+
+        assertEquals(1, lettersCalls)
+        assertEquals(1, spaceCalls)
+        assertEquals(1, enterCalls)
+        assertEquals(3, feedbackCalls)
+
+        // Hold Backspace to trigger immediate delete plus repeat deletes.
+        val backspace = bar.getChildAt(2)
+        val cx = backspace.width / 2f
+        val cy = backspace.height / 2f
+        backspace.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_DOWN, intArrayOf(0), floatArrayOf(cx), floatArrayOf(cy)),
+        )
+        assertEquals(1, backspaceCalls)
+        assertEquals(4, feedbackCalls)
+
+        ShadowLooper.idleMainLooper(550, TimeUnit.MILLISECONDS)
+        assertTrue("Expected repeated backspace calls while held, got $backspaceCalls", backspaceCalls > 2)
+
+        backspace.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_UP, intArrayOf(0), floatArrayOf(cx), floatArrayOf(cy)),
+        )
+        val countAtRelease = backspaceCalls
+        ShadowLooper.idleMainLooper(300, TimeUnit.MILLISECONDS)
+        assertEquals(countAtRelease, backspaceCalls)
+
+        // Accessibility / TalkBack click path still fires feedback + single backspace.
+        backspace.performClick()
+        assertEquals(countAtRelease + 1, backspaceCalls)
+        assertEquals(5, feedbackCalls)
+    }
+
     private fun layoutView(view: View, width: Int, height: Int) {
         view.measure(
             MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
