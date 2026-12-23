@@ -26,11 +26,15 @@ data class KeyboardTheme(
     val divider: Int,
 ) {
     companion object {
-        fun from(context: Context, prefs: Prefs): KeyboardTheme {
+        fun from(
+            context: Context,
+            prefs: Prefs,
+            configuration: Configuration = context.resources.configuration,
+        ): KeyboardTheme {
             val dark = when (prefs.themeMode) {
                 "dark" -> true
                 "light" -> false
-                else -> (context.resources.configuration.uiMode and
+                else -> (configuration.uiMode and
                     Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
             }
             val accent = prefs.accentColor

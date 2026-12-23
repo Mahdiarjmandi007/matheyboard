@@ -76,6 +76,37 @@ class AppSmokeTest {
     }
 
     @Test
+    fun configurationChangesUpdateKeyboardHeightAndSystemThemeLive() {
+        val service = Robolectric.buildService(MathKeyboardService::class.java).create().get()
+        Prefs(service).themeMode = "system"
+        val root = service.onCreateInputView() as KeyboardRootView
+        val portraitHeight = root.keyboardHostHeight()
+        assertTrue(!root.currentTheme().isDark)
+
+        val landscapeDark = android.content.res.Configuration(service.resources.configuration).apply {
+            orientation = android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            uiMode = (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+        service.onConfigurationChanged(landscapeDark)
+        assertTrue("Expected dark theme after night-mode change", root.currentTheme().isDark)
+        assertTrue(
+            "Expected shorter keyboard in landscape (${root.keyboardHostHeight()} vs $portraitHeight)",
+            root.keyboardHostHeight() < portraitHeight,
+        )
+        drawAtPhoneSize(root)
+
+        val portraitLight = android.content.res.Configuration(landscapeDark).apply {
+            orientation = android.content.res.Configuration.ORIENTATION_PORTRAIT
+            uiMode = (uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK.inv()) or
+                android.content.res.Configuration.UI_MODE_NIGHT_NO
+        }
+        service.onConfigurationChanged(portraitLight)
+        assertTrue("Expected light theme after day-mode change", !root.currentTheme().isDark)
+        assertEquals(portraitHeight, root.keyboardHostHeight())
+    }
+
+    @Test
     fun panelsMeasureAndDraw() {
         val service = Robolectric.buildService(MathKeyboardService::class.java).create().get()
         val prefs = Prefs(service)
