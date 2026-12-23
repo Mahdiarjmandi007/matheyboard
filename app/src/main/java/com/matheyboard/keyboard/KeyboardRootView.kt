@@ -57,6 +57,9 @@ class KeyboardRootView(
 
     private var dispatchedInsets: WindowInsetsCompat? = null
     private var bottomInsetPx = 0
+    private var lastOrientation = service.resources.configuration.orientation
+    private var lastNightMode = service.resources.configuration.uiMode and
+        Configuration.UI_MODE_NIGHT_MASK
 
     init {
         clipChildren = false
@@ -113,8 +116,35 @@ class KeyboardRootView(
         postDelayed({ evaluateBottomInset() }, 48L)
     }
 
-    fun applyPreferences() {
-        theme = KeyboardTheme.from(service, prefs)
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        handleConfigurationChange(newConfig)
+    }
+
+    fun handleConfigurationChange(config: Configuration = service.resources.configuration) {
+        val orientation = config.orientation
+        val nightMode = config.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val orientationChanged = orientation != lastOrientation
+        if (!orientationChanged && nightMode == lastNightMode) return
+        lastOrientation = orientation
+        lastNightMode = nightMode
+
+        hideTransientUi()
+        if (orientationChanged) {
+            dispatchedInsets = null
+            bottomInsetPx = 0
+        }
+        applyPreferences(config)
+        if (orientationChanged && isAttachedToWindow) {
+            ViewCompat.requestApplyInsets(this)
+            post { evaluateBottomInset() }
+        }
+    }
+
+    fun applyPreferences(config: Configuration = service.resources.configuration) {
+        lastOrientation = config.orientation
+        lastNightMode = config.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        theme = KeyboardTheme.from(service, prefs, config)
         setBackgroundColor(theme.background)
         vertical.setBackgroundColor(theme.background)
         toolbar.setBackgroundColor(theme.background)
@@ -152,9 +182,14 @@ class KeyboardRootView(
         clipboardPanel?.setTheme(theme)
 
         updateLanguageUi()
-        updateKeyboardHeight()
+        updateKeyboardHeight(config)
         updateToolbarState()
     }
+
+    internal fun currentTheme(): KeyboardTheme = theme
+
+    internal fun keyboardHostHeight(): Int =
+        (host.layoutParams as? LinearLayout.LayoutParams)?.height ?: host.height
 
     fun prepareForEditor(initialLayer: KeyboardLayer, icon: SpecialIcon) {
         closePanel()
@@ -351,8 +386,8 @@ class KeyboardRootView(
         android.widget.Toast.makeText(service, message, android.widget.Toast.LENGTH_SHORT).show()
     }
 
-    private fun updateKeyboardHeight() {
-        val preferred = calculateKeyboardHeight()
+    private fun updateKeyboardHeight(config: Configuration = service.resources.configuration) {
+        val preferred = calculateKeyboardHeight(config)
         val inset = bottomInsetPx
         val hostHeight = (preferred - inset).coerceAtLeast(dp(150))
         val spacerHeight = if (inset > 0) inset else 0
@@ -425,14 +460,15 @@ class KeyboardRootView(
         }
     }
 
-    private fun calculateKeyboardHeight(): Int {
+    private fun calculateKeyboardHeight(
+        config: Configuration = service.resources.configuration,
+    ): Int {
         val baseDp = when (prefs.keyboardHeight) {
             "compact" -> 236
             "tall" -> 302
             else -> 270
         }
-        val landscape = service.resources.configuration.orientation ==
-            Configuration.ORIENTATION_LANDSCAPE
+        val landscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
         val scaledBase = if (landscape) (baseDp * 0.70f).toInt() else baseDp
         val screenDp = service.resources.displayMetrics.heightPixels /
             service.resources.displayMetrics.density
