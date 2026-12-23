@@ -114,6 +114,13 @@ class AppSmokeTest {
     }
 
     @Test
+    fun debugBuildUsesSeparateApplicationId() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals("com.matheyboard.keyboard.debug", BuildConfig.APPLICATION_ID)
+        assertEquals("com.matheyboard.keyboard.debug", context.packageName)
+    }
+
+    @Test
     fun inputViewMeasuresAndDraws() {
         val service = Robolectric.buildService(MathKeyboardService::class.java).create().get()
         val view = service.onCreateInputView()

@@ -42,7 +42,7 @@ A light, Gboard-style Android keyboard with a full math symbol panel — built f
 
 To use it anywhere: open any text field, tap the keyboard switcher in the navigation bar (or the globe on another keyboard), and choose MatheyBoard.
 
-> The GitHub Actions workflow uploads a **debug test build** for CI only. It is signed with a different key, so uninstall it before installing the signed release APK. Release builds are published under **Releases**.
+> The GitHub Actions workflow uploads a **debug test build** (`com.matheyboard.keyboard.debug`) for CI only. It uses a dedicated debug-only signing key so test builds update cleanly over each other and can be installed side-by-side with the signed release APK from **Releases**.
 
 ## Build
 
@@ -84,7 +84,7 @@ MatheyBoard is distributed outside an app store. Google Play Protect and some OE
 
 The release APK is built as a non-debuggable release, is signed with the project's release key using APK Signature Scheme v2/v3, has no `INTERNET` permission, requests no dangerous permissions, and disables Android auto-backup. The release notes include a SHA-256 checksum.
 
-If Play Protect shows a warning, check that the file came from this repository's **Releases** page, then choose **More details → Install anyway**. If you previously installed the debug test APK from Actions, uninstall it first — the two builds have different signing certificates.
+If Play Protect shows a warning, check that the file came from this repository's **Releases** page, then choose **More details → Install anyway**. If you previously installed an older debug test APK built before the `.debug` package suffix was added, uninstall that old test build first so it does not conflict with the signed release certificate.
 
 ## Notes and deliberate limits
 
