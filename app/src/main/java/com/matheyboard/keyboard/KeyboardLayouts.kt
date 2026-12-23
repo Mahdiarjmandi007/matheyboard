@@ -10,6 +10,8 @@ object KeyboardLayouts {
     private const val ZWNJ = "\u200C"
     private const val PERIOD_ALTERNATE_COLUMNS = 8
     private const val PERIOD_DEFAULT_INDEX = 14
+    private val enTopRowDigits = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
+    private val faTopRowDigits = listOf("۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹", "۰")
 
     // Gboard-style 2-row (8x2) period long-press punctuation: '?' sits directly
     // above '.' (row 1, col 6) with '!' to its right.
@@ -184,7 +186,12 @@ object KeyboardLayouts {
                 (1..9).map { digitKey(it.toString()) } + digitKey("0"),
             )
         }
-        rows += RowSpec("qwertyuiop".map { englishLetter(it.toString()) })
+        rows += RowSpec(
+            "qwertyuiop".mapIndexed { index, ch ->
+                val digit = if (numberRow) null else enTopRowDigits[index]
+                englishLetter(ch.toString(), digitHint = digit)
+            },
+        )
         rows += RowSpec(
             "asdfghjkl".map { englishLetter(it.toString()) },
             leftInset = 0.5f,
@@ -215,7 +222,12 @@ object KeyboardLayouts {
         if (numberRow) {
             rows += RowSpec("۱۲۳۴۵۶۷۸۹۰".map { persianDigitKey(it.toString()) })
         }
-        rows += RowSpec("ضصثقفغعهخحجچ".map { persianLetter(it.toString()) })
+        rows += RowSpec(
+            "ضصثقفغعهخحجچ".mapIndexed { index, ch ->
+                val digit = if (!numberRow && index < faTopRowDigits.size) faTopRowDigits[index] else null
+                persianLetter(ch.toString(), digitHint = digit)
+            },
+        )
         rows += RowSpec("شسیبلاتنمکگ".map { persianLetter(it.toString()) })
         rows += RowSpec(
             buildList {
@@ -346,16 +358,32 @@ object KeyboardLayouts {
         ),
     )
 
-    private fun englishLetter(letter: String): KeySpec =
-        text(letter, alternates = enAccents[letter].orEmpty())
+    private fun englishLetter(letter: String, digitHint: String? = null): KeySpec {
+        val accents = enAccents[letter].orEmpty()
+        return if (digitHint != null) {
+            KeySpec(
+                action = KeyAction.TEXT,
+                label = letter,
+                alternates = listOf(digitHint) + accents,
+                includePrimaryInAlternates = false,
+                cornerHint = digitHint,
+            )
+        } else {
+            text(letter, alternates = accents)
+        }
+    }
 
-    private fun persianLetter(letter: String): KeySpec =
-        KeySpec(
+    private fun persianLetter(letter: String, digitHint: String? = null): KeySpec {
+        val alternates = faAlternates[letter].orEmpty()
+        return KeySpec(
             action = KeyAction.TEXT,
             label = letter,
             shiftedText = faShifted[letter],
-            alternates = faAlternates[letter].orEmpty(),
+            alternates = if (digitHint != null) listOf(digitHint) + alternates else alternates,
+            includePrimaryInAlternates = digitHint == null,
+            cornerHint = digitHint,
         )
+    }
 
     private fun zwnjKey(): KeySpec = KeySpec(
         action = KeyAction.TEXT,
@@ -384,6 +412,7 @@ object KeyboardLayouts {
         includePrimaryInAlternates = false,
         alternateColumns = PERIOD_ALTERNATE_COLUMNS,
         defaultAlternateIndex = PERIOD_DEFAULT_INDEX,
+        cornerHint = if (persian) "؟" else "?",
     )
 
     private fun punctuationKey(value: String): KeySpec =

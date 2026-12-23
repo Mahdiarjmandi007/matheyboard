@@ -105,6 +105,10 @@ class KeyboardView(
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif", Typeface.NORMAL)
     }
+    private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.RIGHT
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
     private val keyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val iconCache = mutableMapOf<Int, android.graphics.drawable.Drawable?>()
@@ -373,6 +377,21 @@ class KeyboardView(
                 drawLabel(canvas, label, rect, baseSp, labelColor, isSpace)
             }
         }
+
+        val cornerHint = spec.cornerHint
+        if (!cornerHint.isNullOrEmpty() && !(isShifted() && !spec.shiftedText.isNullOrEmpty())) {
+            drawCornerHint(canvas, cornerHint, rect)
+        }
+    }
+
+    private fun drawCornerHint(canvas: Canvas, hint: String, rect: RectF) {
+        hintPaint.color = ColorUtils.setAlphaComponent(theme.hint, 185)
+        val targetSize = min(9.5f * resources.displayMetrics.scaledDensity, rect.height() * 0.22f)
+        hintPaint.textSize = targetSize.coerceAtLeast(1f)
+        val metrics = hintPaint.fontMetrics
+        val x = rect.right - dpF(4f)
+        val y = rect.top + dpF(3f) - metrics.ascent
+        canvas.drawText(hint, x, y, hintPaint)
     }
 
     private fun drawLabel(

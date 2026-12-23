@@ -315,6 +315,57 @@ class AppSmokeTest {
     }
 
     @Test
+    fun topRowLongPressCommitsDigitsAndShowsCornerHintsWhenNumberRowHidden() {
+        val enNoNum = KeyboardLayouts.build("en", KeyboardLayer.LETTERS, numberRow = false)
+        assertEquals(
+            listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0"),
+            enNoNum.rows.first().keys.map { it.cornerHint },
+        )
+        assertEquals("?", enNoNum.rows.last().keys.first { it.label == "." }.cornerHint)
+
+        val enWithNum = KeyboardLayouts.build("en", KeyboardLayer.LETTERS, numberRow = true)
+        assertTrue(enWithNum.rows[1].keys.all { it.cornerHint == null })
+
+        val faNoNum = KeyboardLayouts.build("fa", KeyboardLayer.LETTERS, numberRow = false)
+        assertEquals(
+            listOf("۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹", "۰"),
+            faNoNum.rows.first().keys.take(10).map { it.cornerHint },
+        )
+        assertEquals("؟", faNoNum.rows.last().keys.first { it.label == "." }.cornerHint)
+
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val theme = KeyboardTheme.from(context, Prefs(context))
+        val keyboard = KeyboardView(context, theme)
+        val overlay = KeyboardOverlayView(context, theme)
+        keyboard.overlay = overlay
+        val typed = mutableListOf<String>()
+        keyboard.listener = RecordingListener(typed)
+        layoutView(keyboard, 1080, 800)
+        layoutView(overlay, 1080, 800)
+
+        fun longPress(label: String) {
+            val pt = keyboard.keyCenter(label) ?: error("$label key not laid out")
+            keyboard.dispatchTouchEvent(
+                motionEvent(MotionEvent.ACTION_DOWN, intArrayOf(0), floatArrayOf(pt.x), floatArrayOf(pt.y)),
+            )
+            ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS)
+            keyboard.dispatchTouchEvent(
+                motionEvent(MotionEvent.ACTION_UP, intArrayOf(0), floatArrayOf(pt.x), floatArrayOf(pt.y)),
+            )
+        }
+
+        keyboard.draw(Canvas(Bitmap.createBitmap(1080, 800, Bitmap.Config.ARGB_8888)))
+        longPress("q")
+        longPress("e")
+
+        keyboard.setLanguage("fa", "فارسی")
+        keyboard.draw(Canvas(Bitmap.createBitmap(1080, 800, Bitmap.Config.ARGB_8888)))
+        longPress("ض")
+
+        assertEquals(listOf("1", "3", "۱"), typed)
+    }
+
+    @Test
     fun twoThumbShiftChordCapitalizesLettersAndReleasesCleanly() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val prefs = Prefs(context)

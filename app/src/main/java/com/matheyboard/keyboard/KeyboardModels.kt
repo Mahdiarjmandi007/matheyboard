@@ -55,6 +55,7 @@ data class KeySpec(
     val includePrimaryInAlternates: Boolean = true,
     val alternateColumns: Int = 0,
     val defaultAlternateIndex: Int = 0,
+    val cornerHint: String? = null,
 )
 
 data class RowSpec(
