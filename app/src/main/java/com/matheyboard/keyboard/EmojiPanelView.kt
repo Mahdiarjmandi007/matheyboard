@@ -146,6 +146,10 @@ class EmojiPanelView(
                 override fun onEnter() {
                     this@EmojiPanelView.listener?.onEnter()
                 }
+
+                override fun onKeyFeedback() {
+                    this@EmojiPanelView.listener?.onKeyFeedback()
+                }
             }
             layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56))
             setSpaceLabel(spaceLabel)

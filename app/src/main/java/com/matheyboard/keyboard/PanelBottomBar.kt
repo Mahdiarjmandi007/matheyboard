@@ -1,16 +1,20 @@
 package com.matheyboard.keyboard
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
-import android.view.View
+import android.view.MotionEvent
+import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.widget.ImageViewCompat
+import kotlin.math.min
 
 /** Bottom row shared by the math, emoji and clipboard panels. */
 class PanelBottomBar(context: Context, theme: KeyboardTheme) : LinearLayout(context) {
@@ -20,12 +24,24 @@ class PanelBottomBar(context: Context, theme: KeyboardTheme) : LinearLayout(cont
         fun onSpace()
         fun onBackspace()
         fun onEnter()
+        fun onKeyFeedback() = Unit
     }
 
     var listener: Listener? = null
     private var theme = theme
     private var spaceLabel = "English (US)"
     private var enterIcon = SpecialIcon.ENTER
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val repeatDelayMs = min(ViewConfiguration.getLongPressTimeout(), 380).toLong()
+    private var backspaceRepeating = false
+    private val backspaceRepeatRunnable = object : Runnable {
+        override fun run() {
+            if (!backspaceRepeating) return
+            listener?.onBackspace()
+            handler.postDelayed(this, REPEAT_INTERVAL_MS)
+        }
+    }
 
     init {
         orientation = HORIZONTAL
@@ -52,6 +68,7 @@ class PanelBottomBar(context: Context, theme: KeyboardTheme) : LinearLayout(cont
     }
 
     private fun rebuild() {
+        stopBackspaceRepeat()
         removeAllViews()
 
         addTextKey(
@@ -60,7 +77,10 @@ class PanelBottomBar(context: Context, theme: KeyboardTheme) : LinearLayout(cont
             fill = theme.specialKey,
             textColor = theme.text,
             textSizeSp = 12.5f,
-        ) { listener?.onLetters() }
+        ) {
+            listener?.onKeyFeedback()
+            listener?.onLetters()
+        }
 
         addTextKey(
             text = spaceLabel,
@@ -68,15 +88,22 @@ class PanelBottomBar(context: Context, theme: KeyboardTheme) : LinearLayout(cont
             fill = theme.key,
             textColor = theme.hint,
             textSizeSp = 11f,
-        ) { listener?.onSpace() }
+        ) {
+            listener?.onKeyFeedback()
+            listener?.onSpace()
+        }
 
-        addIconKey(
+        val backspace = addIconKey(
             iconRes = R.drawable.ic_backspace,
             weight = 1.25f,
             fill = theme.specialKey,
             tint = theme.text,
             contentDescription = context.getString(R.string.backspace),
-        ) { listener?.onBackspace() }
+        ) {
+            listener?.onKeyFeedback()
+            listener?.onBackspace()
+        }
+        attachBackspaceRepeat(backspace)
 
         addIconKey(
             iconRes = when (enterIcon) {
@@ -90,7 +117,10 @@ class PanelBottomBar(context: Context, theme: KeyboardTheme) : LinearLayout(cont
             fill = theme.accent,
             tint = theme.accentText,
             contentDescription = context.getString(R.string.enter),
-        ) { listener?.onEnter() }
+        ) {
+            listener?.onKeyFeedback()
+            listener?.onEnter()
+        }
     }
 
     private fun addTextKey(
@@ -122,7 +152,7 @@ class PanelBottomBar(context: Context, theme: KeyboardTheme) : LinearLayout(cont
         tint: Int,
         contentDescription: String,
         onClick: () -> Unit,
-    ) {
+    ): ImageButton {
         val view = ImageButton(context).apply {
             setImageResource(iconRes)
             scaleType = android.widget.ImageView.ScaleType.CENTER_INSIDE
@@ -136,6 +166,62 @@ class PanelBottomBar(context: Context, theme: KeyboardTheme) : LinearLayout(cont
             setOnClickListener { onClick() }
         }
         addView(view, weightedParams(weight))
+        return view
+    }
+
+    // Touch events handle immediate delete + hold-to-repeat while OnClickListener
+    // remains active for TalkBack / accessibility clicks without double-firing.
+    @SuppressLint("ClickableViewAccessibility")
+    private fun attachBackspaceRepeat(button: ImageButton) {
+        button.setOnTouchListener { v, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                    v.drawableHotspotChanged(event.x, event.y)
+                    v.isPressed = true
+                    listener?.onKeyFeedback()
+                    listener?.onBackspace()
+                    startBackspaceRepeat()
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val inside = event.x >= 0f && event.x <= v.width &&
+                        event.y >= 0f && event.y <= v.height
+                    if (!inside && backspaceRepeating) {
+                        v.isPressed = false
+                        stopBackspaceRepeat()
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.isPressed = false
+                    stopBackspaceRepeat()
+                    true
+                }
+                else -> false
+            }
+        }
+    }
+
+    private fun startBackspaceRepeat() {
+        stopBackspaceRepeat()
+        backspaceRepeating = true
+        handler.postDelayed(backspaceRepeatRunnable, repeatDelayMs)
+    }
+
+    private fun stopBackspaceRepeat() {
+        backspaceRepeating = false
+        handler.removeCallbacks(backspaceRepeatRunnable)
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (!hasWindowFocus) stopBackspaceRepeat()
+    }
+
+    override fun onDetachedFromWindow() {
+        stopBackspaceRepeat()
+        super.onDetachedFromWindow()
     }
 
     private fun weightedParams(weight: Float): LinearLayout.LayoutParams =
@@ -151,5 +237,9 @@ class PanelBottomBar(context: Context, theme: KeyboardTheme) : LinearLayout(cont
             0xFFFFFFFF.toInt()
         }
         return ColorUtils.setAlphaComponent(base, 40)
+    }
+
+    private companion object {
+        const val REPEAT_INTERVAL_MS = 55L
     }
 }

@@ -166,6 +166,10 @@ class ClipboardPanelView(
                 override fun onEnter() {
                     this@ClipboardPanelView.listener?.onEnter()
                 }
+
+                override fun onKeyFeedback() {
+                    this@ClipboardPanelView.listener?.onKeyFeedback()
+                }
             }
             layoutParams = LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56))
             setSpaceLabel(spaceLabel)
