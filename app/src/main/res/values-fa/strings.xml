@@ -126,6 +126,7 @@
     <string name="backspace">حذف</string>
     <string name="enter">ورود</string>
     <string name="space">فاصله</string>
+    <string name="zwnj">نیم‌فاصله</string>
     <string name="switch_keyboard">تغییر کیبورد</string>
     <string name="show_keyboards">نمایش همه کیبوردها</string>
     <string name="shift">شیفت</string>

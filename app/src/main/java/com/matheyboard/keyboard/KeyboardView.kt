@@ -153,7 +153,12 @@ class KeyboardView(
         keyAccessibility.dispatchHoverEvent(event) || super.dispatchHoverEvent(event)
 
     private fun accessibilityLabel(spec: KeySpec): CharSequence = when (spec.action) {
-        KeyAction.TEXT, KeyAction.TO_SYMBOLS -> displayLabel(spec)
+        KeyAction.TEXT -> if (spec.insertText == "\u200C") {
+            context.getString(R.string.zwnj)
+        } else {
+            displayLabel(spec)
+        }
+        KeyAction.TO_SYMBOLS -> displayLabel(spec)
         KeyAction.SPACE -> context.getString(R.string.space)
         KeyAction.BACKSPACE -> context.getString(R.string.backspace)
         KeyAction.ENTER -> context.getString(R.string.enter)
@@ -209,9 +214,10 @@ class KeyboardView(
     }
 
     fun updateAutoShift(caps: Boolean) {
+        val effectiveCaps = caps && language == "en"
         if (capsLock || oneShotShift) return
-        if (autoShift == caps) return
-        autoShift = caps
+        if (autoShift == effectiveCaps) return
+        autoShift = effectiveCaps
         keyAccessibility.invalidateRoot()
         invalidate()
     }
@@ -294,7 +300,8 @@ class KeyboardView(
         val action = spec.action
         val isEnter = action == KeyAction.ENTER
         val isShift = action == KeyAction.SHIFT && capsLock
-        val shiftActive = action == KeyAction.SHIFT && !capsLock && (oneShotShift || autoShift)
+        val shiftActive = action == KeyAction.SHIFT && !capsLock &&
+            (oneShotShift || (language == "en" && autoShift))
 
         var fill = when {
             isEnter -> theme.accent
@@ -342,11 +349,14 @@ class KeyboardView(
             val label = displayLabel(spec)
             if (label.isNotEmpty()) {
                 val isSpace = action == KeyAction.SPACE
+                val visualLength = label.count {
+                    Character.getType(it) != Character.NON_SPACING_MARK.toInt()
+                }.coerceAtLeast(1)
                 val baseSp = when {
                     isSpace -> 11.5f
-                    label.length == 1 -> if (spec.isSpecial) 15f else 23f
-                    label.length <= 2 -> 17f
-                    label.length <= 3 -> 13.5f
+                    visualLength == 1 -> if (spec.isSpecial) 15f else 23f
+                    visualLength <= 2 -> 17f
+                    visualLength <= 3 -> 13.5f
                     else -> 12f
                 }
                 val labelColor = when {
@@ -437,25 +447,44 @@ class KeyboardView(
             SpecialIcon.DONE -> R.drawable.ic_check
             SpecialIcon.GLOBE -> R.drawable.ic_globe
             SpecialIcon.EMOJI -> R.drawable.ic_emoji
+            SpecialIcon.ZWNJ -> R.drawable.ic_zwnj
             SpecialIcon.NONE -> 0
         }
+    }
+
+    private fun isShifted(): Boolean =
+        capsLock || oneShotShift || (language == "en" && autoShift)
+
+    private fun formatKeyLabel(text: String): String =
+        if (text.length == 1 && isCombiningMark(text[0])) "\u25CC$text" else text
+
+    private fun isCombiningMark(ch: Char): Boolean = when (Character.getType(ch)) {
+        Character.NON_SPACING_MARK.toInt(),
+        Character.COMBINING_SPACING_MARK.toInt(),
+        Character.ENCLOSING_MARK.toInt() -> true
+        else -> false
     }
 
     private fun displayLabel(spec: KeySpec): String {
         if (spec.action == KeyAction.SPACE) return spaceLabel
         if (spec.action != KeyAction.TEXT) return spec.label
-        val label = spec.label
-        return if (language == "en" && (oneShotShift || capsLock || autoShift) &&
-            label.length == 1 && label[0].isLetter()
-        ) {
-            label.uppercase(Locale.ROOT)
-        } else {
-            label
+        if (isShifted()) {
+            val shifted = spec.shiftedText
+            if (!shifted.isNullOrEmpty()) return formatKeyLabel(shifted)
+            val label = spec.label
+            if (language == "en" && label.length == 1 && label[0].isLetter()) {
+                return label.uppercase(Locale.ROOT)
+            }
         }
+        return spec.label
     }
 
-    private fun textToCommit(spec: KeySpec): String =
-        spec.insertText ?: displayLabel(spec)
+    private fun textToCommit(spec: KeySpec): String {
+        if (spec.action == KeyAction.TEXT && isShifted() && !spec.shiftedText.isNullOrEmpty()) {
+            return spec.shiftedText
+        }
+        return spec.insertText ?: displayLabel(spec)
+    }
 
     private fun clearShiftState() {
         capsLock = false
@@ -532,7 +561,10 @@ class KeyboardView(
         listener?.onKeyFeedback()
 
         if (previewEnabled && key.spec.action == KeyAction.TEXT) {
-            overlay?.showPreview(displayLabel(key.spec), rectInOverlay(key.rect), theme)
+            val previewLabel = displayLabel(key.spec)
+            if (previewLabel.isNotEmpty()) {
+                overlay?.showPreview(previewLabel, rectInOverlay(key.rect), theme)
+            }
         }
 
         if (hasLongPressAction(key.spec)) {
@@ -762,6 +794,7 @@ class KeyboardView(
                 oneShotShift = false
                 autoShift = false
                 overlay?.hide()
+                keyAccessibility.invalidateRoot()
                 invalidate()
             }
             else -> Unit
@@ -773,10 +806,11 @@ class KeyboardView(
         val options = ArrayList<OverlayItem>()
         val seen = HashSet<String>()
         if (spec.includePrimaryInAlternates) {
-            val primary = displayLabel(spec)
-            if (primary.isEmpty()) return emptyList()
-            options.add(OverlayItem(primary, primary))
-            seen.add(primary)
+            val primaryLabel = displayLabel(spec)
+            val primaryValue = textToCommit(spec)
+            if (primaryLabel.isEmpty() || primaryValue.isEmpty()) return emptyList()
+            options.add(OverlayItem(primaryLabel, primaryValue))
+            seen.add(primaryValue)
         }
 
         for (alternate in spec.alternates) {
@@ -789,18 +823,8 @@ class KeyboardView(
         return options
     }
 
-    private fun alternateDisplayLabel(value: String): String = when {
-        value == "\u200C" -> "نیم‌فاصله"
-        value.length == 1 && isCombiningMark(value[0]) -> "\u25CC$value"
-        else -> value
-    }
-
-    private fun isCombiningMark(ch: Char): Boolean = when (Character.getType(ch)) {
-        Character.NON_SPACING_MARK.toInt(),
-        Character.COMBINING_SPACING_MARK.toInt(),
-        Character.ENCLOSING_MARK.toInt() -> true
-        else -> false
-    }
+    private fun alternateDisplayLabel(value: String): String =
+        if (value == "\u200C") "نیم‌فاصله" else formatKeyLabel(value)
 
     private fun transformAlternate(alternate: String): String {
         if (language != "en" || alternate.isEmpty()) return alternate
@@ -842,6 +866,16 @@ class KeyboardView(
 
     internal fun keyCenter(label: String): PointF? {
         val key = positionedKeys.firstOrNull { it.spec.label == label } ?: return null
+        return PointF(key.rect.centerX(), key.rect.centerY())
+    }
+
+    internal fun keyCenterByAction(action: KeyAction): PointF? {
+        val key = positionedKeys.firstOrNull { it.spec.action == action } ?: return null
+        return PointF(key.rect.centerX(), key.rect.centerY())
+    }
+
+    internal fun keyCenterByInsertText(text: String): PointF? {
+        val key = positionedKeys.firstOrNull { it.spec.insertText == text } ?: return null
         return PointF(key.rect.centerX(), key.rect.centerY())
     }
 
