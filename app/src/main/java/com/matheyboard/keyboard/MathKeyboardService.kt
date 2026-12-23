@@ -474,13 +474,24 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
             if (clip.itemCount == 0) return null
             val text = clip.getItemAt(0).coerceToText(this)?.toString()?.takeIf { it.isNotBlank() }
                 ?: return null
-            val sensitive = clip.description.extras
-                ?.getBoolean(ClipDescription.EXTRA_IS_SENSITIVE) == true
+            val sensitive = isSensitiveClip(clip.description)
             ClipboardText(text, sensitive)
         } catch (_: Exception) {
             null
         }
     }
+}
+
+internal const val EXTRA_IS_SENSITIVE_COMPAT = "android.content.extra.IS_SENSITIVE"
+
+internal fun isSensitiveClip(description: ClipDescription?): Boolean {
+    val extras = description?.extras ?: return false
+    val key = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        ClipDescription.EXTRA_IS_SENSITIVE
+    } else {
+        EXTRA_IS_SENSITIVE_COMPAT
+    }
+    return extras.getBoolean(key, false)
 }
 
 internal fun shouldReplaceSpaceWithPeriod(beforeCursor: CharSequence?): Boolean {

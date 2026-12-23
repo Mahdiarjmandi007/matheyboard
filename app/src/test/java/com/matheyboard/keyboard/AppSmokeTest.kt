@@ -35,6 +35,31 @@ class AppSmokeTest {
     }
 
     @Test
+    fun sensitiveClipDetectionWorksOnAndroid13Plus() {
+        val plain = android.content.ClipDescription("text", arrayOf("text/plain"))
+        assertTrue(!isSensitiveClip(plain))
+
+        val sensitive = android.content.ClipDescription("secret", arrayOf("text/plain")).apply {
+            extras = android.os.PersistableBundle().apply {
+                putBoolean(EXTRA_IS_SENSITIVE_COMPAT, true)
+            }
+        }
+        assertTrue(isSensitiveClip(sensitive))
+    }
+
+    @Test
+    @Config(sdk = [26])
+    fun sensitiveClipDetectionWorksOnAndroid8() {
+        val sensitive = android.content.ClipDescription("secret", arrayOf("text/plain")).apply {
+            extras = android.os.PersistableBundle().apply {
+                putBoolean(EXTRA_IS_SENSITIVE_COMPAT, true)
+            }
+        }
+        assertTrue(isSensitiveClip(sensitive))
+        assertTrue(!isSensitiveClip(null))
+    }
+
+    @Test
     fun mathCatalogueIsBroad() {
         assertTrue(MathCatalog.categories.size >= 10)
         val symbolCount = MathCatalog.categories.sumOf { it.symbols.size }
