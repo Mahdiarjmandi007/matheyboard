@@ -78,6 +78,58 @@ class AppSmokeTest {
     }
 
     @Test
+    fun mathCatalogIncludesEssentialSymbolsAndLatexCursorOffsets() {
+        val allSymbols = MathCatalog.categories.flatMap { it.symbols }.toSet()
+        assertTrue(allSymbols.containsAll(listOf("ᵢ", "ⱼ", "ᶠ", "ᵀ", "⌊", "⌋", "⌈", "⌉", "⟨", "⟩", "‖", "⋃", "⋂", "﷼", "\u20D7", "\u0304", "\u0302")))
+        assertTrue("Archaic non-math Greek glyphs should be absent", listOf("Ͱ", "ͱ", "Ͳ", "ͳ", "％").none { it in allSymbols })
+
+        assertEquals(3, MathCatalog.latexCursorLeftOffset("\\frac{}{}"))
+        assertEquals(1, MathCatalog.latexCursorLeftOffset("\\sqrt{}"))
+        assertEquals(3, MathCatalog.latexCursorLeftOffset("\\binom{}{}"))
+        assertEquals(12, MathCatalog.latexCursorLeftOffset("\\begin{cases}  \\end{cases}"))
+        assertEquals(1, MathCatalog.latexCursorLeftOffset("\\lim_{x \\to }"))
+        assertEquals(0, MathCatalog.latexCursorLeftOffset("\\infty"))
+    }
+
+    @Test
+    fun mathPanelFormatsCombiningAccentsAndPassesLatexCursorOffset() {
+        val service = Robolectric.buildService(MathKeyboardService::class.java).create().get()
+        val prefs = Prefs(service)
+        val theme = KeyboardTheme.from(service, prefs)
+        val panel = MathPanelView(service, theme, prefs)
+        val inserted = mutableListOf<Pair<String, Int>>()
+        panel.listener = object : MathPanelView.Listener {
+            override fun onSymbol(symbol: String, cursorBackSteps: Int) {
+                inserted.add(symbol to cursorBackSteps)
+            }
+
+            override fun onLetters() = Unit
+            override fun onSpace() = Unit
+            override fun onBackspace() = Unit
+            override fun onEnter() = Unit
+            override fun onKeyFeedback() = Unit
+        }
+        drawAtPhoneSize(panel)
+
+        // Find tabs HorizontalScrollView -> LinearLayout -> click x² (index 2) and TeX (last tab).
+        val tabsRow = ((panel.getChildAt(0) as ViewGroup).getChildAt(0) as ViewGroup)
+        tabsRow.getChildAt(2).performClick() // x² tab
+        val powerGrid = findGrid(panel) ?: error("Power grid missing")
+        val vectorTile = (0 until powerGrid.childCount)
+            .map { powerGrid.getChildAt(it) as android.widget.TextView }
+            .firstOrNull { it.text.toString() == "\u25CC\u20D7" }
+            ?: error("Combining vector arrow tile missing")
+        vectorTile.performClick()
+
+        tabsRow.getChildAt(tabsRow.childCount - 1).performClick() // TeX tab
+        val texGrid = findGrid(panel) ?: error("TeX grid missing")
+        assertEquals(2, texGrid.columnCount)
+        texGrid.getChildAt(0).performClick() // \frac{}{}
+
+        assertEquals(listOf("\u20D7" to 0, "\\frac{}{}" to 3), inserted)
+    }
+
+    @Test
     fun keyboardLayoutsCoverAllLayers() {
         assertEquals(4, KeyboardLayouts.build("en", KeyboardLayer.LETTERS, false).rows.size)
         assertEquals(5, KeyboardLayouts.build("en", KeyboardLayer.LETTERS, true).rows.size)

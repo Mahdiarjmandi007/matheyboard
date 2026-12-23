@@ -14,6 +14,7 @@ import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.ExtractedTextRequest
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
@@ -148,7 +149,7 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
         super.onDestroy()
     }
 
-    fun commitText(text: String) {
+    fun commitText(text: String, cursorBackSteps: Int = 0) {
         if (text.isEmpty()) return
         val ic = currentInputConnection ?: return
         try {
@@ -162,7 +163,23 @@ class MathKeyboardService : android.inputmethodservice.InputMethodService() {
                 // Some editors reject text; there is nothing useful to do.
             }
         }
+        if (cursorBackSteps > 0) {
+            moveCursorBack(ic, cursorBackSteps)
+        }
         scheduleShiftUpdate()
+    }
+
+    private fun moveCursorBack(ic: InputConnection, steps: Int) {
+        try {
+            val extracted = ic.getExtractedText(ExtractedTextRequest(), 0)
+            if (extracted != null && extracted.selectionStart >= steps) {
+                val target = extracted.selectionStart - steps
+                if (ic.setSelection(target, target)) return
+            }
+        } catch (_: Exception) {
+            // Fall back to DPAD_LEFT key events below.
+        }
+        repeat(steps) { moveCursor(-1) }
     }
 
     fun commitSpace() {
