@@ -10,6 +10,8 @@ captures/
 .cxx/
 *.jks
 *.keystore
+# Track only the public debug-only keystore so CI and local debug APKs share one signature.
+!app/debug.keystore
 keystore.properties
 dist/
 release-keystore.properties
