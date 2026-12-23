@@ -50,6 +50,9 @@ data class KeySpec(
     val alternates: List<String> = emptyList(),
     val icon: SpecialIcon = SpecialIcon.NONE,
     val isSpecial: Boolean = action != KeyAction.TEXT,
+    val includePrimaryInAlternates: Boolean = true,
+    val alternateColumns: Int = 0,
+    val defaultAlternateIndex: Int = 0,
 )
 
 data class RowSpec(
