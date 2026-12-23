@@ -8,6 +8,23 @@ package com.matheyboard.keyboard
 object KeyboardLayouts {
 
     private const val ZWNJ = "\u200C"
+    private const val PERIOD_ALTERNATE_COLUMNS = 8
+    private const val PERIOD_DEFAULT_INDEX = 14
+
+    // Gboard-style 2-row (8x2) period long-press punctuation: '?' sits directly
+    // above '.' (row 1, col 6) with '!' to its right.
+    private val enPeriodAlternates = listOf(
+        "&", "%", "+", "\"", "-", ":", "@", "'",
+        ";", "/", "(", ")", "#", ",", "?", "!",
+    )
+
+    // Persian 2-row (8x2) period long-press: top row holds Persian short vowels
+    // and diacritics right-to-left (فتحه، کسره، ضمه، تشدید، ساکن، تنوین‌ها),
+    // bottom row holds common Persian punctuation with '؟' directly above '.'.
+    private val faPeriodAlternates = listOf(
+        "\u064C", "\u064D", "\u064B", "\u0652", "\u0651", "\u064F", "\u0650", "\u064E",
+        "…", "»", "«", ":", "؛", "،", "؟", "!",
+    )
 
     private val enAccents = mapOf(
         "a" to listOf("á", "à", "â", "ä", "ã", "å", "ā"),
@@ -150,7 +167,7 @@ object KeyboardLayouts {
                 add(text(","))
                 add(special(KeyAction.GLOBE, weight = 1f, icon = SpecialIcon.GLOBE))
                 add(special(KeyAction.SPACE, weight = 4f))
-                add(text("."))
+                add(periodKey(persian = false))
                 add(enterKey())
             },
         )
@@ -177,7 +194,7 @@ object KeyboardLayouts {
                 add(text("،", alternates = listOf(ZWNJ, "؛", "٬")))
                 add(special(KeyAction.GLOBE, weight = 1f, icon = SpecialIcon.GLOBE))
                 add(special(KeyAction.SPACE, weight = 4f))
-                add(text("."))
+                add(periodKey(persian = true))
                 add(enterKey())
             },
         )
@@ -224,7 +241,7 @@ object KeyboardLayouts {
                         add(text(if (persian) "،" else ",", alternates = punctuationAlternates(",")))
                         add(special(KeyAction.GLOBE, weight = 0.95f, icon = SpecialIcon.GLOBE))
                         add(special(KeyAction.SPACE, weight = 3.35f))
-                        add(text("."))
+                        add(periodKey(persian = persian))
                         add(enterKey())
                     },
                 ),
@@ -254,7 +271,7 @@ object KeyboardLayouts {
                         add(text(if (persian) "،" else ",", alternates = punctuationAlternates(",")))
                         add(special(KeyAction.GLOBE, weight = 0.95f, icon = SpecialIcon.GLOBE))
                         add(special(KeyAction.SPACE, weight = 3.35f))
-                        add(text("."))
+                        add(periodKey(persian = persian))
                         add(enterKey())
                     },
                 ),
@@ -308,6 +325,15 @@ object KeyboardLayouts {
         val extra = if (index >= 0) listOf(ascii, arabic[index]) else emptyList()
         return text(digit, alternates = extra + digitAlternates[ascii].orEmpty())
     }
+
+    private fun periodKey(persian: Boolean): KeySpec = KeySpec(
+        action = KeyAction.TEXT,
+        label = ".",
+        alternates = if (persian) faPeriodAlternates else enPeriodAlternates,
+        includePrimaryInAlternates = false,
+        alternateColumns = PERIOD_ALTERNATE_COLUMNS,
+        defaultAlternateIndex = PERIOD_DEFAULT_INDEX,
+    )
 
     private fun punctuationKey(value: String): KeySpec =
         text(value, alternates = symbolAlternates[value].orEmpty())

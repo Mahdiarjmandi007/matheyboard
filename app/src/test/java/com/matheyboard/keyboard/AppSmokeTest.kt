@@ -17,6 +17,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -174,6 +176,172 @@ class AppSmokeTest {
         )
 
         assertEquals(listOf("q", "w"), typed)
+    }
+
+    @Test
+    fun englishPeriodLongPressDefaultsToQuestionMarkAndSupports2DSelection() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val theme = KeyboardTheme.from(context, Prefs(context))
+        val keyboard = KeyboardView(context, theme)
+        val overlay = KeyboardOverlayView(context, theme)
+        keyboard.overlay = overlay
+        val typed = mutableListOf<String>()
+        keyboard.listener = RecordingListener(typed)
+
+        val width = 1080
+        val height = 800
+        layoutView(keyboard, width, height)
+        layoutView(overlay, width, height)
+
+        val period = keyboard.keyCenter(".") ?: error(". key not laid out")
+
+        // Long-press and release without dragging should commit '?'.
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_DOWN, intArrayOf(0), floatArrayOf(period.x), floatArrayOf(period.y)),
+        )
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS)
+
+        val items = overlay.alternateItems()
+        assertEquals(16, items.size)
+        assertEquals("?", overlay.selectedItem()?.value)
+
+        val topRowRect = overlay.alternateRect(0) ?: error("Top row rect missing")
+        val bottomRowRect = overlay.alternateRect(8) ?: error("Bottom row rect missing")
+        assertTrue("Expected 2-row popup", topRowRect.centerY() < bottomRowRect.centerY())
+
+        // Drawing the 2-row overlay must succeed cleanly.
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        overlay.draw(Canvas(bitmap))
+
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_UP, intArrayOf(0), floatArrayOf(period.x), floatArrayOf(period.y)),
+        )
+
+        // Drag right onto '!' on bottom row (index 15).
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_DOWN, intArrayOf(0), floatArrayOf(period.x), floatArrayOf(period.y)),
+        )
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS)
+        val exclamationRect = overlay.alternateRect(15) ?: error("Exclamation rect missing")
+        keyboard.dispatchTouchEvent(
+            motionEvent(
+                MotionEvent.ACTION_MOVE,
+                intArrayOf(0),
+                floatArrayOf(exclamationRect.centerX()),
+                floatArrayOf(exclamationRect.centerY()),
+            ),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(
+                MotionEvent.ACTION_UP,
+                intArrayOf(0),
+                floatArrayOf(exclamationRect.centerX()),
+                floatArrayOf(exclamationRect.centerY()),
+            ),
+        )
+
+        // Drag up to '&' on top row (index 0).
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_DOWN, intArrayOf(0), floatArrayOf(period.x), floatArrayOf(period.y)),
+        )
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS)
+        val ampersandRect = overlay.alternateRect(0) ?: error("Ampersand rect missing")
+        keyboard.dispatchTouchEvent(
+            motionEvent(
+                MotionEvent.ACTION_MOVE,
+                intArrayOf(0),
+                floatArrayOf(ampersandRect.centerX()),
+                floatArrayOf(ampersandRect.centerY()),
+            ),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(
+                MotionEvent.ACTION_UP,
+                intArrayOf(0),
+                floatArrayOf(ampersandRect.centerX()),
+                floatArrayOf(ampersandRect.centerY()),
+            ),
+        )
+
+        assertEquals(listOf("?", "!", "&"), typed)
+    }
+
+    @Test
+    fun persianPeriodLongPressShowsDiacriticsWithDottedCircleAndCommitsPureMark() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val theme = KeyboardTheme.from(context, Prefs(context))
+        val keyboard = KeyboardView(context, theme)
+        val overlay = KeyboardOverlayView(context, theme)
+        keyboard.overlay = overlay
+        keyboard.setLanguage("fa", "فارسی")
+        val typed = mutableListOf<String>()
+        keyboard.listener = RecordingListener(typed)
+
+        val width = 1080
+        val height = 800
+        layoutView(keyboard, width, height)
+        layoutView(overlay, width, height)
+
+        val period = keyboard.keyCenter(".") ?: error(". key not laid out")
+
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_DOWN, intArrayOf(0), floatArrayOf(period.x), floatArrayOf(period.y)),
+        )
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS)
+
+        val items = overlay.alternateItems()
+        assertEquals(16, items.size)
+        assertEquals("؟", overlay.selectedItem()?.value)
+
+        val fathaIndex = items.indexOfFirst { it.value == "\u064E" }
+        assertTrue("Expected Fatha diacritic in Persian period popup", fathaIndex in 0..7)
+        assertEquals("\u25CC\u064E", items[fathaIndex].label)
+        assertTrue(items.any { it.value == "\u0650" && it.label == "\u25CC\u0650" })
+        assertTrue(items.any { it.value == "\u064F" && it.label == "\u25CC\u064F" })
+        assertTrue(items.any { it.value == "\u0651" && it.label == "\u25CC\u0651" })
+        assertTrue(items.any { it.value == "\u0652" && it.label == "\u25CC\u0652" })
+        assertTrue(items.any { it.value == "!" })
+
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        overlay.draw(Canvas(bitmap))
+
+        // Release without moving -> commits Persian question mark '؟'.
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_UP, intArrayOf(0), floatArrayOf(period.x), floatArrayOf(period.y)),
+        )
+
+        // Long-press and drag up to Fatha -> commits pure combining mark without dotted circle.
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_DOWN, intArrayOf(0), floatArrayOf(period.x), floatArrayOf(period.y)),
+        )
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS)
+        val fathaRect = overlay.alternateRect(fathaIndex) ?: error("Fatha rect missing")
+        keyboard.dispatchTouchEvent(
+            motionEvent(
+                MotionEvent.ACTION_MOVE,
+                intArrayOf(0),
+                floatArrayOf(fathaRect.centerX()),
+                floatArrayOf(fathaRect.centerY()),
+            ),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(
+                MotionEvent.ACTION_UP,
+                intArrayOf(0),
+                floatArrayOf(fathaRect.centerX()),
+                floatArrayOf(fathaRect.centerY()),
+            ),
+        )
+
+        assertEquals(listOf("؟", "\u064E"), typed)
+    }
+
+    private fun layoutView(view: View, width: Int, height: Int) {
+        view.measure(
+            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, width, height)
     }
 
     private fun findGrid(view: View): GridLayout? {

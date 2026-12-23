@@ -721,12 +721,21 @@ class KeyboardView(
         when (key.spec.action) {
             KeyAction.TEXT -> {
                 val options = buildAlternateOptions(key.spec)
-                if (options.size > 1) {
+                val minOptions = if (key.spec.includePrimaryInAlternates) 2 else 1
+                if (options.size >= minOptions) {
                     val overlayView = overlay ?: return
                     alternateMode = true
                     longPressFired = true
                     alternateOptions = options
-                    overlayView.showAlternates(options, rectInOverlay(key.rect), theme)
+                    val defaultIndex = key.spec.defaultAlternateIndex
+                        .coerceIn(0, options.lastIndex)
+                    overlayView.showAlternates(
+                        options = options,
+                        keyRect = rectInOverlay(key.rect),
+                        theme = theme,
+                        columns = key.spec.alternateColumns,
+                        defaultIndex = defaultIndex,
+                    )
                     invalidate()
                 }
             }
@@ -760,22 +769,37 @@ class KeyboardView(
     }
 
     private fun buildAlternateOptions(spec: KeySpec): List<OverlayItem> {
-        val primary = displayLabel(spec)
-        if (primary.isEmpty()) return emptyList()
+        val maxItems = if (spec.alternateColumns > 0) MAX_GRID_ALTERNATES else MAX_STRIP_ALTERNATES
         val options = ArrayList<OverlayItem>()
         val seen = HashSet<String>()
-        options.add(OverlayItem(primary, primary))
-        seen.add(primary)
+        if (spec.includePrimaryInAlternates) {
+            val primary = displayLabel(spec)
+            if (primary.isEmpty()) return emptyList()
+            options.add(OverlayItem(primary, primary))
+            seen.add(primary)
+        }
 
         for (alternate in spec.alternates) {
             val value = transformAlternate(alternate)
             if (value.isEmpty() || value in seen) continue
             seen.add(value)
-            val label = if (value == "\u200C") "نیم‌فاصله" else value
-            options.add(OverlayItem(label, value))
-            if (options.size >= 6) break
+            options.add(OverlayItem(alternateDisplayLabel(value), value))
+            if (options.size >= maxItems) break
         }
         return options
+    }
+
+    private fun alternateDisplayLabel(value: String): String = when {
+        value == "\u200C" -> "نیم‌فاصله"
+        value.length == 1 && isCombiningMark(value[0]) -> "\u25CC$value"
+        else -> value
+    }
+
+    private fun isCombiningMark(ch: Char): Boolean = when (Character.getType(ch)) {
+        Character.NON_SPACING_MARK.toInt(),
+        Character.COMBINING_SPACING_MARK.toInt(),
+        Character.ENCLOSING_MARK.toInt() -> true
+        else -> false
     }
 
     private fun transformAlternate(alternate: String): String {
@@ -830,5 +854,10 @@ class KeyboardView(
         super.onDetachedFromWindow()
         handler.removeCallbacks(longPressRunnable)
         stopBackspaceRepeat()
+    }
+
+    private companion object {
+        const val MAX_STRIP_ALTERNATES = 6
+        const val MAX_GRID_ALTERNATES = 16
     }
 }

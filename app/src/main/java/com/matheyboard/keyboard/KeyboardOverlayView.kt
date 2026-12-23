@@ -6,7 +6,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.View
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -28,11 +27,16 @@ class KeyboardOverlayView(context: Context, theme: KeyboardTheme) : View(context
     private var items: List<OverlayItem> = emptyList()
     private var itemRects: List<RectF> = emptyList()
     private var selectedIndex = 0
+    private var defaultAnchorIndex = 0
+    private var gridColumns = 0
+    private var gridCols = 1
+    private var gridRows = 1
     private var stripLeft = 0f
     private var stripTop = 0f
     private var stripWidth = 0f
     private var stripHeight = 0f
     private var itemWidth = 0f
+    private var rowHeight = 0f
 
     private val density = resources.displayMetrics.density
     private val scaledDensity = resources.displayMetrics.scaledDensity
@@ -82,21 +86,37 @@ class KeyboardOverlayView(context: Context, theme: KeyboardTheme) : View(context
         options: List<OverlayItem>,
         keyRect: RectF,
         theme: KeyboardTheme,
+        columns: Int = 0,
+        defaultIndex: Int = 0,
     ) {
         if (options.isEmpty()) return
         this.theme = theme
         mode = Mode.ALTERNATES
-        items = options.take(6)
+        val maxItems = if (columns > 0) MAX_GRID_ITEMS else MAX_STRIP_ITEMS
+        items = options.take(maxItems)
+        gridColumns = columns
         anchor.set(keyRect)
-        selectedIndex = 0
+        defaultAnchorIndex = defaultIndex.coerceIn(0, items.lastIndex)
+        selectedIndex = defaultAnchorIndex
+        computeAlternateLayout()
         invalidate()
     }
 
     fun updateAlternateSelection(x: Float, y: Float): Int {
-        if (mode != Mode.ALTERNATES || itemRects.isEmpty()) return selectedIndex
+        if (mode != Mode.ALTERNATES || items.isEmpty()) return selectedIndex
+        if (itemRects.size != items.size) computeAlternateLayout()
+        if (itemRects.isEmpty()) return selectedIndex
+
         var index = itemRects.indexOfFirst { it.contains(x, y) }
         if (index == -1) {
-            index = itemRects.indices.minByOrNull { abs(itemRects[it].centerX() - x) } ?: selectedIndex
+            index = itemRects.indices.minByOrNull { i ->
+                val rect = itemRects[i]
+                val clampedX = x.coerceIn(rect.left, rect.right)
+                val clampedY = y.coerceIn(rect.top, rect.bottom)
+                val dx = x - clampedX
+                val dy = y - clampedY
+                dx * dx + dy * dy
+            } ?: selectedIndex
         }
         if (index != selectedIndex) {
             selectedIndex = index
@@ -106,6 +126,15 @@ class KeyboardOverlayView(context: Context, theme: KeyboardTheme) : View(context
     }
 
     fun selectedItem(): OverlayItem? = items.getOrNull(selectedIndex)
+
+    internal fun alternateItems(): List<OverlayItem> = items
+
+    internal fun alternateRect(index: Int): RectF? = itemRects.getOrNull(index)?.let(::RectF)
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        if (mode == Mode.ALTERNATES) computeAlternateLayout()
+    }
 
     fun hide() {
         if (mode == Mode.NONE) return
@@ -151,20 +180,54 @@ class KeyboardOverlayView(context: Context, theme: KeyboardTheme) : View(context
         canvas.drawText(previewLabel, box.centerX(), baseline, textPaint)
     }
 
-    private fun drawAlternates(canvas: Canvas) {
-        if (width == 0 || height == 0 || items.isEmpty()) return
+    private fun computeAlternateLayout() {
+        if (width == 0 || height == 0 || items.isEmpty()) {
+            itemRects = emptyList()
+            return
+        }
 
         val padding = 3f * density
-        val desiredItem = 45f * density
-        itemWidth = min(desiredItem, (width - padding * 2f) / items.size)
-        itemWidth = max(itemWidth, 34f * density)
-        stripWidth = itemWidth * items.size
-        stripHeight = 52f * density
+        val cols = when {
+            gridColumns > 0 -> min(gridColumns, items.size)
+            items.size > MAX_STRIP_ITEMS -> min(8, (items.size + 1) / 2)
+            else -> items.size
+        }.coerceAtLeast(1)
+        val rows = (items.size + cols - 1) / cols
+        gridCols = cols
+        gridRows = rows
 
-        stripLeft = (anchor.centerX() - stripWidth / 2f)
-            .coerceIn(padding, (width - stripWidth - padding).coerceAtLeast(padding))
+        val desiredItem = (if (rows > 1) 44f else 45f) * density
+        val maxItemForWidth = (width - padding * 2f) / cols
+        itemWidth = min(desiredItem, maxItemForWidth).coerceAtLeast(1f)
+        rowHeight = (if (rows > 1) 46f else 52f) * density
+        stripWidth = itemWidth * cols
+        stripHeight = rowHeight * rows
+
+        val desiredLeft = if (rows > 1) {
+            val defaultCol = defaultAnchorIndex % cols
+            anchor.centerX() - (defaultCol + 0.5f) * itemWidth
+        } else {
+            anchor.centerX() - stripWidth / 2f
+        }
+        stripLeft = desiredLeft.coerceIn(padding, (width - stripWidth - padding).coerceAtLeast(padding))
         stripTop = (anchor.top - stripHeight - 7f * density)
             .coerceIn(padding, (height - stripHeight - padding).coerceAtLeast(padding))
+
+        val rects = ArrayList<RectF>(items.size)
+        for (i in items.indices) {
+            val row = i / cols
+            val col = i % cols
+            val left = stripLeft + col * itemWidth
+            val top = stripTop + row * rowHeight
+            rects.add(RectF(left, top, left + itemWidth, top + rowHeight))
+        }
+        itemRects = rects
+    }
+
+    private fun drawAlternates(canvas: Canvas) {
+        if (width == 0 || height == 0 || items.isEmpty()) return
+        if (itemRects.size != items.size) computeAlternateLayout()
+        if (itemRects.isEmpty()) return
 
         val strip = RectF(stripLeft, stripTop, stripLeft + stripWidth, stripTop + stripHeight)
 
@@ -176,12 +239,34 @@ class KeyboardOverlayView(context: Context, theme: KeyboardTheme) : View(context
         borderPaint.color = theme.divider
         canvas.drawRoundRect(strip, 11f * density, 11f * density, borderPaint)
 
-        val rects = ArrayList<RectF>(items.size)
-        for (i in items.indices) {
-            val left = stripLeft + i * itemWidth
-            val rect = RectF(left, stripTop, left + itemWidth, stripTop + stripHeight)
-            rects.add(rect)
+        dividerPaint.color = theme.divider
+        for (row in 1 until gridRows) {
+            val y = stripTop + row * rowHeight
+            canvas.drawLine(
+                stripLeft + 8f * density,
+                y,
+                stripLeft + stripWidth - 8f * density,
+                y,
+                dividerPaint,
+            )
+        }
 
+        for (i in items.indices) {
+            val rect = itemRects[i]
+            val col = i % gridCols
+            if (col > 0 && i != selectedIndex && i - 1 != selectedIndex) {
+                canvas.drawLine(
+                    rect.left,
+                    rect.top + 9f * density,
+                    rect.left,
+                    rect.bottom - 9f * density,
+                    dividerPaint,
+                )
+            }
+        }
+
+        for (i in items.indices) {
+            val rect = itemRects[i]
             if (i == selectedIndex) {
                 highlightPaint.color = theme.accentSoft
                 val inset = 3f * density
@@ -192,15 +277,6 @@ class KeyboardOverlayView(context: Context, theme: KeyboardTheme) : View(context
                     rect.bottom - inset,
                 )
                 canvas.drawRoundRect(selectedRect, 8f * density, 8f * density, highlightPaint)
-            } else if (i > 0) {
-                dividerPaint.color = theme.divider
-                canvas.drawLine(
-                    rect.left,
-                    rect.top + 10f * density,
-                    rect.left,
-                    rect.bottom - 10f * density,
-                    dividerPaint,
-                )
             }
 
             val label = items[i].label
@@ -209,16 +285,29 @@ class KeyboardOverlayView(context: Context, theme: KeyboardTheme) : View(context
                 "sans-serif-medium",
                 if (i == selectedIndex) Typeface.BOLD else Typeface.NORMAL,
             )
-            textPaint.textSize = when {
-                label.length <= 1 -> 23f * scaledDensity
-                label.length == 2 -> 18f * scaledDensity
-                label.length <= 4 -> 14f * scaledDensity
+            val visualLength = label.count {
+                Character.getType(it) != Character.NON_SPACING_MARK.toInt()
+            }.coerceAtLeast(1)
+            val baseSize = when {
+                visualLength <= 1 -> (if (gridRows > 1) 21f else 23f) * scaledDensity
+                visualLength == 2 -> 18f * scaledDensity
+                visualLength <= 4 -> 14f * scaledDensity
                 else -> 9.5f * scaledDensity
+            }
+            textPaint.textSize = baseSize
+            val maxTextWidth = rect.width() - 6f * density
+            val measured = textPaint.measureText(label)
+            if (measured > maxTextWidth && measured > 0f) {
+                textPaint.textSize = baseSize * (maxTextWidth / measured)
             }
             val metrics = textPaint.fontMetrics
             val baseline = rect.centerY() - (metrics.ascent + metrics.descent) / 2f
             canvas.drawText(label, rect.centerX(), baseline, textPaint)
         }
-        itemRects = rects
+    }
+
+    private companion object {
+        const val MAX_STRIP_ITEMS = 6
+        const val MAX_GRID_ITEMS = 16
     }
 }
