@@ -42,6 +42,17 @@ class AppSmokeTest {
     }
 
     @Test
+    fun mathCatalogCategoriesHaveNoDuplicateSymbols() {
+        for (category in MathCatalog.categories) {
+            val duplicates = category.symbols.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+            assertTrue(
+                "Category '${category.tab}' has duplicate symbols: $duplicates",
+                duplicates.isEmpty(),
+            )
+        }
+    }
+
+    @Test
     fun keyboardLayoutsCoverAllLayers() {
         assertEquals(4, KeyboardLayouts.build("en", KeyboardLayer.LETTERS, false).rows.size)
         assertEquals(5, KeyboardLayouts.build("en", KeyboardLayer.LETTERS, true).rows.size)
