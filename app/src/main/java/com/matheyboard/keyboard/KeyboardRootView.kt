@@ -645,9 +645,9 @@ class KeyboardRootView(
     }
 
     // MathPanelView.Listener
-    override fun onSymbol(symbol: String) {
+    override fun onSymbol(symbol: String, cursorBackSteps: Int) {
         keyboardView.resetShiftState()
-        service.commitText(symbol)
+        service.commitText(symbol, cursorBackSteps)
     }
 
     // EmojiPanelView.Listener

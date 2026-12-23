@@ -23,7 +23,7 @@ class MathPanelView(
 ) : LinearLayout(context) {
 
     interface Listener {
-        fun onSymbol(symbol: String)
+        fun onSymbol(symbol: String, cursorBackSteps: Int = 0)
         fun onLetters()
         fun onSpace()
         fun onBackspace()
@@ -241,11 +241,7 @@ class MathPanelView(
         val category = MathCatalog.categories.getOrNull(selectedIndex - 1)
         val isRecent = selectedIndex == 0
         val symbols = if (isRecent) prefs.mathRecent() else category?.symbols.orEmpty()
-        val columns = when {
-            isRecent -> 6
-            category?.isLatex == true -> 2
-            else -> 6
-        }
+        val columns = if (isRecent) 6 else (category?.columns ?: 6).coerceAtLeast(1)
         val latex = category?.isLatex == true
         grid.columnCount = columns
 
@@ -260,8 +256,12 @@ class MathPanelView(
         grid.visibility = View.VISIBLE
 
         symbols.forEach { symbol ->
+            val displayText = formatMathTileLabel(symbol)
+            val visualLength = displayText.count {
+                Character.getType(it) != Character.NON_SPACING_MARK.toInt()
+            }.coerceAtLeast(1)
             val key = TextView(context).apply {
-                text = symbol
+                text = displayText
                 gravity = Gravity.CENTER
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -275,13 +275,13 @@ class MathPanelView(
                 )
                 textSize = when {
                     latex -> 11f
-                    symbol.length > 4 -> 12.5f
-                    symbol.length > 2 -> 15f
-                    symbol.length == 2 -> 18f
+                    visualLength > 4 -> 12.5f
+                    visualLength > 2 -> 15f
+                    visualLength == 2 -> 18f
                     else -> 21f
                 }
                 typeface = if (latex) Typeface.MONOSPACE else Typeface.DEFAULT
-                contentDescription = symbol
+                contentDescription = displayText
                 setOnClickListener { insertSymbol(symbol) }
                 setOnLongClickListener {
                     copySymbol(symbol)
@@ -299,10 +299,20 @@ class MathPanelView(
         }
     }
 
+    private fun formatMathTileLabel(symbol: String): String =
+        if (symbol.length == 1 && isCombiningMark(symbol[0])) "\u25CC$symbol" else symbol
+
+    private fun isCombiningMark(ch: Char): Boolean = when (Character.getType(ch)) {
+        Character.NON_SPACING_MARK.toInt(),
+        Character.COMBINING_SPACING_MARK.toInt(),
+        Character.ENCLOSING_MARK.toInt() -> true
+        else -> false
+    }
+
     private fun insertSymbol(symbol: String) {
         listener?.onKeyFeedback()
         prefs.addMathRecent(symbol)
-        listener?.onSymbol(symbol)
+        listener?.onSymbol(symbol, MathCatalog.latexCursorLeftOffset(symbol))
     }
 
     private fun copySymbol(symbol: String) {
