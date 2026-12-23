@@ -336,6 +336,64 @@ class AppSmokeTest {
         assertEquals(listOf("؟", "\u064E"), typed)
     }
 
+    @Test
+    fun persianShiftLayerAndDirectZwnjWorkWithoutAutoShift() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = Prefs(context)
+        val keyboard = KeyboardView(context, KeyboardTheme.from(context, prefs))
+        keyboard.setLanguage("fa", "فارسی")
+        val typed = mutableListOf<String>()
+        keyboard.listener = RecordingListener(typed)
+
+        val width = 1080
+        val height = 800
+        layoutView(keyboard, width, height)
+
+        val shift = keyboard.keyCenterByAction(KeyAction.SHIFT) ?: error("Shift key not laid out")
+        val alef = keyboard.keyCenter("ا") ?: error("ا key not laid out")
+        val ze = keyboard.keyCenter("ز") ?: error("ز key not laid out")
+        val eyn = keyboard.keyCenter("ع") ?: error("ع key not laid out")
+        val ye = keyboard.keyCenter("ی") ?: error("ی key not laid out")
+        val vav = keyboard.keyCenter("و") ?: error("و key not laid out")
+        val zwnj = keyboard.keyCenterByInsertText("\u200C") ?: error("ZWNJ key not laid out")
+
+        fun tap(p: android.graphics.PointF) {
+            keyboard.dispatchTouchEvent(
+                motionEvent(MotionEvent.ACTION_DOWN, intArrayOf(0), floatArrayOf(p.x), floatArrayOf(p.y)),
+            )
+            keyboard.dispatchTouchEvent(
+                motionEvent(MotionEvent.ACTION_UP, intArrayOf(0), floatArrayOf(p.x), floatArrayOf(p.y)),
+            )
+        }
+
+        // Auto-capitalize must not shift Persian letters.
+        keyboard.updateAutoShift(true)
+        tap(alef)
+
+        // One-shot Shift: ا -> آ, then returns to normal ا.
+        tap(shift)
+        keyboard.draw(Canvas(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)))
+        tap(alef)
+        tap(alef)
+
+        // One-shot Shift: ز -> ژ and ع -> pure Fatha (U+064E).
+        tap(shift)
+        tap(ze)
+        tap(shift)
+        tap(eyn)
+
+        // Caps lock via double tap Shift: ی -> ئ, و -> ؤ.
+        tap(shift)
+        tap(shift)
+        tap(ye)
+        tap(vav)
+
+        // Dedicated ZWNJ key commits U+200C directly.
+        tap(zwnj)
+
+        assertEquals(listOf("ا", "آ", "ا", "ژ", "\u064E", "ئ", "ؤ", "\u200C"), typed)
+    }
+
     private fun layoutView(view: View, width: Int, height: Int) {
         view.measure(
             MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),

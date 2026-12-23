@@ -57,6 +57,42 @@ object KeyboardLayouts {
         "ق" to listOf("ڨ"),
     )
 
+    // Secondary Persian layer accessed via Shift: exposes آ، ژ، ئ، ؤ، ۀ، ة، أ، إ،
+    // Persian diacritics (ISIRI 9147 top row), kashida and common Persian symbols.
+    private val faShifted = mapOf(
+        "ض" to "\u0652", // ْ sukun
+        "ص" to "\u064C", // ٌ dammatan
+        "ث" to "\u064D", // ٍ kasratan
+        "ق" to "\u064B", // ً fathatan
+        "ف" to "\u064F", // ُ damma
+        "غ" to "\u0650", // ِ kasra
+        "ع" to "\u064E", // َ fatha
+        "ه" to "ۀ",
+        "خ" to "\u0651", // ّ shadda
+        "ح" to "ء",
+        "ج" to "«",
+        "چ" to "»",
+        "ش" to "ي",
+        "س" to "ٱ",
+        "ی" to "ئ",
+        "ب" to "إ",
+        "ل" to "أ",
+        "ا" to "آ",
+        "ت" to "ة",
+        "ن" to "،",
+        "م" to "؛",
+        "ک" to "ك",
+        "گ" to "ـ",
+        "ظ" to "؟",
+        "ط" to "!",
+        "ز" to "ژ",
+        "ر" to "…",
+        "ذ" to "\u0670", // ٰ superscript alef
+        "د" to ":",
+        "پ" to "﷼",
+        "و" to "ؤ",
+    )
+
     private val digitAlternates = mapOf(
         "1" to listOf("¹", "½", "⅓", "¼", "①"),
         "2" to listOf("²", "⅔", "⅖", "②"),
@@ -191,9 +227,10 @@ object KeyboardLayouts {
         rows += RowSpec(
             buildList {
                 add(special(KeyAction.TO_SYMBOLS, "?123", 1.4f))
-                add(text("،", alternates = listOf(ZWNJ, "؛", "٬")))
-                add(special(KeyAction.GLOBE, weight = 1f, icon = SpecialIcon.GLOBE))
-                add(special(KeyAction.SPACE, weight = 4f))
+                add(text("،", weight = 0.9f, alternates = listOf(ZWNJ, "؛", "٬")))
+                add(special(KeyAction.GLOBE, weight = 0.9f, icon = SpecialIcon.GLOBE))
+                add(special(KeyAction.SPACE, weight = 3.3f))
+                add(zwnjKey())
                 add(periodKey(persian = true))
                 add(enterKey())
             },
@@ -313,7 +350,21 @@ object KeyboardLayouts {
         text(letter, alternates = enAccents[letter].orEmpty())
 
     private fun persianLetter(letter: String): KeySpec =
-        text(letter, alternates = faAlternates[letter].orEmpty())
+        KeySpec(
+            action = KeyAction.TEXT,
+            label = letter,
+            shiftedText = faShifted[letter],
+            alternates = faAlternates[letter].orEmpty(),
+        )
+
+    private fun zwnjKey(): KeySpec = KeySpec(
+        action = KeyAction.TEXT,
+        label = "",
+        weight = 0.9f,
+        insertText = ZWNJ,
+        icon = SpecialIcon.ZWNJ,
+        isSpecial = true,
+    )
 
     private fun digitKey(digit: String): KeySpec =
         text(digit, alternates = digitAlternates[digit].orEmpty())

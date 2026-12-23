@@ -40,6 +40,7 @@ enum class SpecialIcon {
     DONE,
     GLOBE,
     EMOJI,
+    ZWNJ,
 }
 
 data class KeySpec(
@@ -47,6 +48,7 @@ data class KeySpec(
     val label: String = "",
     val weight: Float = 1f,
     val insertText: String? = null,
+    val shiftedText: String? = null,
     val alternates: List<String> = emptyList(),
     val icon: SpecialIcon = SpecialIcon.NONE,
     val isSpecial: Boolean = action != KeyAction.TEXT,

@@ -126,6 +126,7 @@
     <string name="backspace">Backspace</string>
     <string name="enter">Enter</string>
     <string name="space">Space</string>
+    <string name="zwnj">Zero-width non-joiner</string>
     <string name="switch_keyboard">Switch keyboard</string>
     <string name="show_keyboards">Show all keyboards</string>
     <string name="shift">Shift</string>
