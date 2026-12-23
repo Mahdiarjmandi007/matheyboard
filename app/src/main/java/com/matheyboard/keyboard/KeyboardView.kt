@@ -61,6 +61,13 @@ class KeyboardView(
     private var capsLock = false
     private var oneShotShift = false
     private var autoShift = false
+    private var shiftHeld = false
+    private var shiftUsedAsChord = false
+
+    private data class SecondaryKeyPress(
+        val key: PositionedKey,
+        val shifted: Boolean,
+    )
 
     private var layoutModel: KeyboardLayout = KeyboardLayouts.build(language, layer, numberRowEnabled)
     private val positionedKeys = ArrayList<PositionedKey>()
@@ -75,7 +82,7 @@ class KeyboardView(
     private var spaceAccumulator = 0f
     private var lastMoveX = 0f
     private var pendingImePicker = false
-    private val secondaryKeys = LinkedHashMap<Int, PositionedKey>()
+    private val secondaryKeys = LinkedHashMap<Int, SecondaryKeyPress>()
 
     private var backspaceRepeating = false
 
@@ -301,7 +308,7 @@ class KeyboardView(
         val isEnter = action == KeyAction.ENTER
         val isShift = action == KeyAction.SHIFT && capsLock
         val shiftActive = action == KeyAction.SHIFT && !capsLock &&
-            (oneShotShift || (language == "en" && autoShift))
+            (oneShotShift || shiftHeld || (language == "en" && autoShift))
 
         var fill = when {
             isEnter -> theme.accent
@@ -453,7 +460,7 @@ class KeyboardView(
     }
 
     private fun isShifted(): Boolean =
-        capsLock || oneShotShift || (language == "en" && autoShift)
+        capsLock || oneShotShift || shiftHeld || (language == "en" && autoShift)
 
     private fun formatKeyLabel(text: String): String =
         if (text.length == 1 && isCombiningMark(text[0])) "\u25CC$text" else text
@@ -465,10 +472,10 @@ class KeyboardView(
         else -> false
     }
 
-    private fun displayLabel(spec: KeySpec): String {
+    private fun displayLabel(spec: KeySpec, forceShift: Boolean = false): String {
         if (spec.action == KeyAction.SPACE) return spaceLabel
         if (spec.action != KeyAction.TEXT) return spec.label
-        if (isShifted()) {
+        if (forceShift || isShifted()) {
             val shifted = spec.shiftedText
             if (!shifted.isNullOrEmpty()) return formatKeyLabel(shifted)
             val label = spec.label
@@ -479,17 +486,19 @@ class KeyboardView(
         return spec.label
     }
 
-    private fun textToCommit(spec: KeySpec): String {
-        if (spec.action == KeyAction.TEXT && isShifted() && !spec.shiftedText.isNullOrEmpty()) {
+    private fun textToCommit(spec: KeySpec, forceShift: Boolean = false): String {
+        if (spec.action == KeyAction.TEXT && (forceShift || isShifted()) && !spec.shiftedText.isNullOrEmpty()) {
             return spec.shiftedText
         }
-        return spec.insertText ?: displayLabel(spec)
+        return spec.insertText ?: displayLabel(spec, forceShift)
     }
 
     private fun clearShiftState() {
         capsLock = false
         oneShotShift = false
         autoShift = false
+        shiftHeld = false
+        shiftUsedAsChord = false
     }
 
     private fun afterTextCommitted() {
@@ -551,6 +560,8 @@ class KeyboardView(
         pointerId = event.getPointerId(0)
         downKey = key
         pressedKey = key
+        shiftHeld = key.spec.action == KeyAction.SHIFT
+        shiftUsedAsChord = false
         longPressFired = false
         alternateMode = false
         spaceMoved = false
@@ -634,7 +645,7 @@ class KeyboardView(
 
         // If the primary finger already left and the last finger was a
         // secondary (two-thumb typing), commit it now.
-        secondaryKeys.remove(finalPointerId)?.let { performKey(it.spec) }
+        secondaryKeys.remove(finalPointerId)?.let { performKey(it.key.spec, forceShift = it.shifted) }
         secondaryKeys.clear()
         overlay?.hide()
         invalidate()
@@ -656,14 +667,21 @@ class KeyboardView(
             }
         } else {
             val key = downKey
-            if (key != null && !longPressFired && !spaceMoved) {
+            val suppressShiftTap = key?.spec?.action == KeyAction.SHIFT && shiftUsedAsChord
+            shiftHeld = false
+            shiftUsedAsChord = false
+            if (key != null && !longPressFired && !spaceMoved && !suppressShiftTap) {
                 performKey(key.spec)
+            } else if (suppressShiftTap) {
+                keyAccessibility.invalidateRoot()
             }
             overlay?.hide()
         }
 
         val openPicker = pendingImePicker
         pendingImePicker = false
+        shiftHeld = false
+        shiftUsedAsChord = false
         pressedKey = null
         downKey = null
         pointerId = MotionEvent.INVALID_POINTER_ID
@@ -682,7 +700,12 @@ class KeyboardView(
         if (secondaryKeys.size >= 3) return true
         val key = findKeyAt(event.getX(index), event.getY(index)) ?: return true
         if (key.spec.action == KeyAction.TEXT) {
-            secondaryKeys[id] = key
+            val chordShift = shiftHeld
+            if (chordShift) {
+                shiftUsedAsChord = true
+                handler.removeCallbacks(longPressRunnable)
+            }
+            secondaryKeys[id] = SecondaryKeyPress(key, chordShift)
             listener?.onKeyFeedback()
         }
         return true
@@ -695,16 +718,16 @@ class KeyboardView(
         if (id == pointerId) {
             finishPrimary()
         } else {
-            secondaryKeys.remove(id)?.let { performKey(it.spec) }
+            secondaryKeys.remove(id)?.let { performKey(it.key.spec, forceShift = it.shifted) }
             invalidate()
         }
         return true
     }
 
-    private fun performKey(spec: KeySpec) {
+    private fun performKey(spec: KeySpec, forceShift: Boolean = false) {
         when (spec.action) {
             KeyAction.TEXT -> {
-                val text = textToCommit(spec)
+                val text = textToCommit(spec, forceShift)
                 if (text.isNotEmpty()) {
                     listener?.onText(text)
                     afterTextCommitted()
@@ -856,6 +879,8 @@ class KeyboardView(
         spaceMoved = false
         spaceAccumulator = 0f
         pendingImePicker = false
+        shiftHeld = false
+        shiftUsedAsChord = false
         secondaryKeys.clear()
         pressedKey = null
         downKey = null

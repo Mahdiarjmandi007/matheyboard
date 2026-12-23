@@ -220,6 +220,145 @@ class AppSmokeTest {
     }
 
     @Test
+    fun twoThumbShiftChordCapitalizesLettersAndReleasesCleanly() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val prefs = Prefs(context)
+        val keyboard = KeyboardView(context, KeyboardTheme.from(context, prefs))
+        val typed = mutableListOf<String>()
+        keyboard.listener = RecordingListener(typed)
+        layoutView(keyboard, 1080, 800)
+
+        val shift = keyboard.keyCenterByAction(KeyAction.SHIFT) ?: error("Shift key not laid out")
+        val a = keyboard.keyCenter("a") ?: error("a key not laid out")
+        val b = keyboard.keyCenter("b") ?: error("b key not laid out")
+        val c = keyboard.keyCenter("c") ?: error("c key not laid out")
+
+        // Scenario 1: Hold Shift, tap 'a' and 'b' (holding past long-press timeout), release Shift, tap 'c'.
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_DOWN, intArrayOf(0), floatArrayOf(shift.x), floatArrayOf(shift.y)),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(
+                MotionEvent.ACTION_POINTER_DOWN,
+                intArrayOf(0, 1),
+                floatArrayOf(shift.x, a.x),
+                floatArrayOf(shift.y, a.y),
+                1,
+            ),
+        )
+        ShadowLooper.idleMainLooper(500, TimeUnit.MILLISECONDS)
+        keyboard.dispatchTouchEvent(
+            motionEvent(
+                MotionEvent.ACTION_POINTER_UP,
+                intArrayOf(0, 1),
+                floatArrayOf(shift.x, a.x),
+                floatArrayOf(shift.y, a.y),
+                1,
+            ),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(
+                MotionEvent.ACTION_POINTER_DOWN,
+                intArrayOf(0, 1),
+                floatArrayOf(shift.x, b.x),
+                floatArrayOf(shift.y, b.y),
+                1,
+            ),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(
+                MotionEvent.ACTION_POINTER_UP,
+                intArrayOf(0, 1),
+                floatArrayOf(shift.x, b.x),
+                floatArrayOf(shift.y, b.y),
+                1,
+            ),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_UP, intArrayOf(0), floatArrayOf(shift.x), floatArrayOf(shift.y)),
+        )
+        // Shift must not stay stuck on or locked after chording.
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_DOWN, intArrayOf(0), floatArrayOf(c.x), floatArrayOf(c.y)),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_UP, intArrayOf(0), floatArrayOf(c.x), floatArrayOf(c.y)),
+        )
+
+        // Scenario 2: Hold Shift, press 'a', release Shift first, then release 'a', then tap 'b'.
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_DOWN, intArrayOf(0), floatArrayOf(shift.x), floatArrayOf(shift.y)),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(
+                MotionEvent.ACTION_POINTER_DOWN,
+                intArrayOf(0, 1),
+                floatArrayOf(shift.x, a.x),
+                floatArrayOf(shift.y, a.y),
+                1,
+            ),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(
+                MotionEvent.ACTION_POINTER_UP,
+                intArrayOf(0, 1),
+                floatArrayOf(shift.x, a.x),
+                floatArrayOf(shift.y, a.y),
+                0,
+            ),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_UP, intArrayOf(1), floatArrayOf(a.x), floatArrayOf(a.y)),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_DOWN, intArrayOf(0), floatArrayOf(b.x), floatArrayOf(b.y)),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_UP, intArrayOf(0), floatArrayOf(b.x), floatArrayOf(b.y)),
+        )
+
+        assertEquals(listOf("A", "B", "c", "A", "b"), typed)
+
+        // Scenario 3: Persian two-thumb Shift chord (Shift + ا -> آ, then normal ا).
+        typed.clear()
+        keyboard.setLanguage("fa", "فارسی")
+        val faShift = keyboard.keyCenterByAction(KeyAction.SHIFT) ?: error("FA Shift key not laid out")
+        val alef = keyboard.keyCenter("ا") ?: error("ا key not laid out")
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_DOWN, intArrayOf(0), floatArrayOf(faShift.x), floatArrayOf(faShift.y)),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(
+                MotionEvent.ACTION_POINTER_DOWN,
+                intArrayOf(0, 1),
+                floatArrayOf(faShift.x, alef.x),
+                floatArrayOf(faShift.y, alef.y),
+                1,
+            ),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(
+                MotionEvent.ACTION_POINTER_UP,
+                intArrayOf(0, 1),
+                floatArrayOf(faShift.x, alef.x),
+                floatArrayOf(faShift.y, alef.y),
+                1,
+            ),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_UP, intArrayOf(0), floatArrayOf(faShift.x), floatArrayOf(faShift.y)),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_DOWN, intArrayOf(0), floatArrayOf(alef.x), floatArrayOf(alef.y)),
+        )
+        keyboard.dispatchTouchEvent(
+            motionEvent(MotionEvent.ACTION_UP, intArrayOf(0), floatArrayOf(alef.x), floatArrayOf(alef.y)),
+        )
+
+        assertEquals(listOf("آ", "ا"), typed)
+    }
+
+    @Test
     fun englishPeriodLongPressDefaultsToQuestionMarkAndSupports2DSelection() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val theme = KeyboardTheme.from(context, Prefs(context))
